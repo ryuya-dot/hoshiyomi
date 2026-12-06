@@ -116,6 +116,7 @@ def kokoro_normalize(text):
     t = re.sub(r"(?<![\d.．億])([1-9])万", lambda m: ["", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち",
                                                     "きゅう"][int(m.group(1))] + "まん", t)  # "2万" -> に よろず
     t = t.replace("ATM", "エーティーエム")
+    t = t.replace("円玉", "円だま")
     t = re.sub(r"(?<![A-Za-z])IT(?![A-Za-z])", "アイティー", t)
     digits = ["ゼロ", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"]
     t = re.sub(r"(\d+)[.．](\d+)", lambda m: m.group(1) + "てん" + "".join(digits[int(d)] for d in m.group(2)), t)

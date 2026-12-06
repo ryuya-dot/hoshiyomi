@@ -377,5 +377,5 @@ def jp_number(v):
         if v >= n:
             if unit == "億" and v < 1e10 and int(v % 1e8 / 1e4) >= 1000:
                 return f"{int(v // 1e8)}億{int(v % 1e8 / 1e4 // 100 * 100)}万"  # 1億3400万
-            return f"{v / n:,.0f}{unit}"
+            return f"{v / n:.0f}{unit}"
     return f"{v:,.0f}"
