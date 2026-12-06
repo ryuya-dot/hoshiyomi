@@ -57,7 +57,6 @@ def banner():
     d.text((cx - (bb[2] - bb[0]) / 2 - bb[0], BH / 2 - 150), NAME, font=F(GOTH, 170), fill=(255, 255, 255))
     bb = d.textbbox((0, 0), TAG, font=F(GOTH, 52))
     d.text((cx - (bb[2] - bb[0]) / 2 - bb[0], BH / 2 + 70), TAG, font=F(GOTH, 52), fill=(225, 228, 240))
-    d.text((SAFE[2] - 520, SAFE[3] - 70), "毎週 火・金 21:00 更新", font=F(GOTH, 40), fill=(255, 220, 120))
     d.text((SAFE[0] + 30, SAFE[3] - 70), "AM 2:14", font=F(PIX, 48), fill=(235, 235, 235))
     a = C.to_np(im)
     # VHS: chroma split, scanlines, grain
