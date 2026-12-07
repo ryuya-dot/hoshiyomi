@@ -58,3 +58,11 @@ python3 episodes/ep10_henji.py    # → out/ep10_henji.mp4
 ```sh
 PREVIEW="8,20,36" python3 episodes/ep04_teiten.py /tmp/preview
 ```
+
+## 全記録（全10話をまとめた横長動画）
+
+10話分を書き出したあと、1920×1080の1本にまとめます。YouTubeのチャプター用タイムスタンプも出力されます。
+
+```sh
+python3 compile/zenkiroku.py out/ out/zenkiroku/
+```
