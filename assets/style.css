@@ -170,3 +170,11 @@ footer.site a { color: var(--muted); margin: 0 8px; }
 
 .prose p { margin: 0 0 1em; }
 .prose h2 { margin-top: 28px; }
+
+/* 解説ページ */
+.crumbs { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
+.crumbs a { color: var(--muted); }
+.prose ul { margin: 0 0 1em; padding-left: 1.4em; }
+.pn { margin: 24px 0; }
+.pn .btn { font-size: 0.85rem; padding: 10px 12px; }
+.more-link { display: block; text-align: center; margin-top: 12px; font-size: 0.95rem; }

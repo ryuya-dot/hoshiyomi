@@ -25,6 +25,7 @@
     <a href="horoscope.html">星座占い</a>
     <a href="tarot.html">タロット</a>
     <a href="numerology.html">数秘術・相性</a>
+    <a href="learn.html">読みもの</a>
   </nav>
 </div></header>
 <main><div class="wrap">
@@ -106,6 +107,7 @@
           <p style="margin:0">${mode === 3 ? `<b>${POS3[i]}</b>　` : ""}${c.sym} <b>${c.name}</b><span class="tag">${pos}</span></p>
           <p style="color:var(--gold);margin:4px 0">${c.reversed ? c.rev : c.up}</p>
           <p style="margin:0">${c.reversed ? c.revText : c.upText}</p>
+          <a class="more-link" href="tarot-${TAROT_SLUG[c.n]}.html">「${c.name}」の詳しい意味（恋愛・仕事・お金）→</a>
         </div>`;
       })
       .join("");

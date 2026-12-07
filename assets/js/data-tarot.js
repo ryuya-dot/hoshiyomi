@@ -67,3 +67,8 @@ window.TAROT = [
     upText: "ひとつの目標が完成を迎えます。達成感を味わい、次のステージへ。",
     revText: "ゴールは目の前。最後の詰めを丁寧に行えば、望む結果にたどり着けます。" },
 ];
+
+/* 解説ページ（tarot-<slug>.html）のスラッグ。番号順 */
+window.TAROT_SLUG = ["fool", "magician", "high-priestess", "empress", "emperor", "hierophant", "lovers", "chariot",
+  "strength", "hermit", "wheel-of-fortune", "justice", "hanged-man", "death", "temperance", "devil", "tower", "star",
+  "moon", "sun", "judgement", "world"];

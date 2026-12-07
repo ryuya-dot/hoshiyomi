@@ -20,13 +20,17 @@
 ```
 pages/*.html         ← 各ページの本文（ここを編集する）
 tools/build.py       ← pages/ に共通ヘッダー・フッターを付けて、ルートに *.html を出力
+tools/gen_articles.js ← 解説ページ（タロット22枚・誕生数12・12星座）と sitemap.xml を pages/ に生成
+tools/content/*.js   ← 解説ページ用の文章データ
+post.html            ← Threads投稿文メーカー（noindex・運営用）
+threads/NOIR.md      ← Threadsキャラ「ノワール」の運用ガイド
 tools/ogp.js         ← SNSシェア用の画像 assets/ogp.png を生成
 assets/js/config.js  ← ★サイト名・URL・AdSense・アフィリエイトリンクの設定はすべてここ
 assets/js/common.js  ← 日付ごとに固定される乱数、シェアボタン、広告枠、アフィリエイト枠
 assets/js/data-*.js  ← 占いの文章データ
 ```
 
-編集したら `python3 tools/build.py pages/*.html` で再生成します。
+編集したら `node tools/gen_articles.js && python3 tools/build.py pages/*.html` で再生成します。
 
 ## 公開までの手順
 
@@ -62,7 +66,7 @@ assets/js/data-*.js  ← 占いの文章データ
 
 - [ ] 公開してドメインを決め、Search Console に登録する
 - [ ] 電話占いアフィリエイトに提携して `config.js` に設定する
-- [ ] SEO向けの個別ページを増やす（タロット22枚・誕生数・12星座 → 計40ページ前後）
+- [x] SEO向けの個別ページを増やす（タロット22枚・誕生数12・12星座＋一覧ページ → 計50ページ）
 - [ ] 毎朝のランキング投稿を自動化する（Buffer）
 - [ ] アクセス解析（Google Analytics 4 等）を入れて、どのページが収益につながっているかを見る
 

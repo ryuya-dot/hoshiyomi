@@ -56,6 +56,7 @@ scripts: data-numerology.js data-horoscope.js
         <p style="color:var(--gold)">${info.key}</p>
         <p>${info.text}</p>
         <p>💗 <b>恋愛傾向</b>：${info.love}</p>
+        <a class="more-link" href="number-${n}.html">誕生数${n}の長所・短所・向いている仕事・相性 →</a>
         ${Fortune.shareButtons(`私の誕生数は「${n}」${info.title}タイプでした🔢 ${info.key} #数秘術`, "numerology.html")}
       </div>
       ${Fortune.affiliateBox("general")}

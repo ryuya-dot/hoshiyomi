@@ -81,6 +81,7 @@ scripts: data-tarot.js
           <p style="margin:0">${mode === 3 ? `<b>${POS3[i]}</b>　` : ""}${c.sym} <b>${c.name}</b><span class="tag">${pos}</span></p>
           <p style="color:var(--gold);margin:4px 0">${c.reversed ? c.rev : c.up}</p>
           <p style="margin:0">${c.reversed ? c.revText : c.upText}</p>
+          <a class="more-link" href="tarot-${TAROT_SLUG[c.n]}.html">「${c.name}」の詳しい意味（恋愛・仕事・お金）→</a>
         </div>`;
       })
       .join("");

@@ -47,8 +47,8 @@
     "思い当たること、あったかな。",
   ];
   const TAROT_REPLY = [
-    "キミのためのカードは、ここで引けるよ。過去・現在・未来の3枚引きもある🐈‍⬛\n{url}",
-    "自分でも引いてみる？無料で、登録もいらないよ🔮\n{url}",
+    "このカードの恋愛・仕事・お金の意味は、ここに書いておいたよ🐈‍⬛\n{url}",
+    "「{name}」の詳しい意味はこっち。自分でカードを引くこともできるよ🔮\n{url}",
   ];
 
   function fill(t, s) {
@@ -103,7 +103,7 @@
       P(TAROT_ASK),
       "#タロット占い",
     ].join("\n");
-    const reply = P(TAROT_REPLY).replace("{url}", SITE + "tarot.html");
+    const reply = P(TAROT_REPLY).replace("{name}", c.name).replace("{url}", SITE + "tarot-" + window.TAROT_SLUG[c.n] + ".html");
     return { post, reply };
   }
 

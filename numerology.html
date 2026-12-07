@@ -26,6 +26,7 @@
     <a href="horoscope.html">星座占い</a>
     <a href="tarot.html">タロット</a>
     <a href="numerology.html">数秘術・相性</a>
+    <a href="learn.html">読みもの</a>
   </nav>
 </div></header>
 <main><div class="wrap">
@@ -82,6 +83,7 @@
         <p style="color:var(--gold)">${info.key}</p>
         <p>${info.text}</p>
         <p>💗 <b>恋愛傾向</b>：${info.love}</p>
+        <a class="more-link" href="number-${n}.html">誕生数${n}の長所・短所・向いている仕事・相性 →</a>
         ${Fortune.shareButtons(`私の誕生数は「${n}」${info.title}タイプでした🔢 ${info.key} #数秘術`, "numerology.html")}
       </div>
       ${Fortune.affiliateBox("general")}

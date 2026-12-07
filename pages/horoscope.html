@@ -72,6 +72,7 @@ scripts: data-horoscope.js
           <span>🎨 ${r.color}</span><span>🎁 ${r.item}</span><span>🔢 ${r.number}</span>
         </div>
         ${Fortune.shareButtons(shareText, "horoscope.html#" + z.id)}
+        <a class="more-link" href="zodiac-${z.id}.html">${z.name}の性格・恋愛・相性 →</a>
       </div>
       ${Fortune.followBox()}
       ${Fortune.affiliateBox(r.love <= 3 ? "love" : "general")}
