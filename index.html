@@ -38,6 +38,8 @@
   <p class="center" style="margin-bottom:0"><a class="btn" href="horoscope.html">12星座ランキングを全部見る</a></p>
 </div>
 
+<div id="follow"></div>
+
 <div class="ad-slot" data-slot="top"></div>
 
 <h2>占いメニュー</h2>
@@ -52,6 +54,7 @@
 
 <script>
   document.getElementById("today").textContent = Fortune.todayLabel();
+  document.getElementById("follow").innerHTML = Fortune.followBox("毎朝のランキングは、Threadsでも届けてるよ");
   const order = dailyRanking(Fortune.todayKey()).slice(0, 3);
   document.getElementById("top3").innerHTML =
     '<ol class="rank-list">' +
@@ -60,6 +63,7 @@
 </script>
 </div></main>
 <footer class="site"><div class="wrap">
+  <p><a href="https://www.threads.com/@hoshiyomi_noir" target="_blank" rel="noopener">🐈‍⬛ Threads @hoshiyomi_noir</a></p>
   <p><a href="index.html">トップ</a><a href="privacy.html">プライバシーポリシー・運営者情報</a></p>
   <p>占い結果はエンターテインメントとしてお楽しみください。<br>&copy; <span id="year"></span> <span data-site-name></span></p>
 </div></footer>

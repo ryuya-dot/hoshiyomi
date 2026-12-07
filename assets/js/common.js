@@ -89,6 +89,17 @@
       .join("");
   }
 
+  /** Threadsフォロー枠（ノワール） */
+  function followBox(text) {
+    if (!C.THREADS_URL) return "";
+    return `
+      <aside class="card follow">
+        <p style="margin:0">🐈‍⬛ <b>${esc(text || "明日のランキングは、朝7時にThreadsで届けるよ")}</b></p>
+        <p style="margin:4px 0 12px;color:var(--muted);font-size:0.9rem">星を読む黒猫ノワールが、毎朝ランキング・毎晩タロットを投稿中（${esc(C.THREADS_NAME || "")}）。</p>
+        <a class="btn secondary" style="width:100%" href="${esc(C.THREADS_URL)}" target="_blank" rel="noopener">Threadsでフォローする</a>
+      </aside>`;
+  }
+
   /** AdSense 読み込み & 広告枠描画 */
   function initAds() {
     const slots = document.querySelectorAll(".ad-slot");
@@ -128,5 +139,5 @@
     initAds();
   });
 
-  window.Fortune = { hash, rng, todayKey, todayLabel, pick, shuffle, stars, esc, shareButtons, affiliateBox };
+  window.Fortune = { hash, rng, todayKey, todayLabel, pick, shuffle, stars, esc, shareButtons, affiliateBox, followBox };
 })();

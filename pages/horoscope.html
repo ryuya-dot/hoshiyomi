@@ -73,6 +73,7 @@ scripts: data-horoscope.js
         </div>
         ${Fortune.shareButtons(shareText, "horoscope.html#" + z.id)}
       </div>
+      ${Fortune.followBox()}
       ${Fortune.affiliateBox(r.love <= 3 ? "love" : "general")}
       <p class="center"><a class="btn secondary" href="tarot.html">タロットでもっと詳しく占う →</a></p>`;
     if (scroll) document.getElementById("detail-title").scrollIntoView({ behavior: "smooth" });

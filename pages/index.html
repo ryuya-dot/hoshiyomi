@@ -13,6 +13,8 @@ scripts: data-horoscope.js
   <p class="center" style="margin-bottom:0"><a class="btn" href="horoscope.html">12星座ランキングを全部見る</a></p>
 </div>
 
+<div id="follow"></div>
+
 <div class="ad-slot" data-slot="top"></div>
 
 <h2>占いメニュー</h2>
@@ -27,6 +29,7 @@ scripts: data-horoscope.js
 
 <script>
   document.getElementById("today").textContent = Fortune.todayLabel();
+  document.getElementById("follow").innerHTML = Fortune.followBox("毎朝のランキングは、Threadsでも届けてるよ");
   const order = dailyRanking(Fortune.todayKey()).slice(0, 3);
   document.getElementById("top3").innerHTML =
     '<ol class="rank-list">' +

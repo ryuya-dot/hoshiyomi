@@ -5,7 +5,7 @@
 | 項目 | 内容 |
 |---|---|
 | 表示名 | ノワール｜毎朝の星座ランキング🐈‍⬛ |
-| ユーザー名（候補） | `noir_hoshiyomi` / `hoshiyomi_noir` / `noir.uranai` |
+| ユーザー名 | `@hoshiyomi_noir`（https://www.threads.com/@hoshiyomi_noir） |
 | リンク | https://ryuya-dot.github.io/hoshiyomi/ |
 
 **自己紹介文（コピー用）**

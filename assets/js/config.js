@@ -9,6 +9,9 @@
 window.SITE_CONFIG = {
   SITE_NAME: "星読みの小部屋",
   SITE_URL: "https://ryuya-dot.github.io/hoshiyomi/",
+  // Threadsアカウント（フォロー導線に使用）
+  THREADS_URL: "https://www.threads.com/@hoshiyomi_noir",
+  THREADS_NAME: "@hoshiyomi_noir",
 
   // AdSense 審査通過後に "ca-pub-xxxxxxxxxxxxxxxx" を設定。空なら広告枠はプレースホルダ表示（本番では非表示）
   ADSENSE_CLIENT: "",

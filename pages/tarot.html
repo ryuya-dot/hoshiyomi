@@ -92,6 +92,7 @@ scripts: data-tarot.js
     document.getElementById("result").innerHTML = `
       <h2>占い結果</h2>${items}
       ${Fortune.shareButtons(shareText, "tarot.html")}
+      ${Fortune.followBox("今夜のタロットは、毎晩Threadsで引いてるよ")}
       ${Fortune.affiliateBox(theme)}
       <p class="center"><button class="btn secondary" onclick="deal()">もう一度占う</button></p>`;
     document.getElementById("result").scrollIntoView({ behavior: "smooth" });
