@@ -462,3 +462,15 @@ def postage_stamp(cx, cy, h, label="1セント"):
     parts += ship(cx + 8 * h / 900, cy + ih * 0.05, h / 900)
     parts.append(Text(cx, cy + ih * 0.36, label, int(min(ih * 0.13, iw * 0.9 / max(len(label), 1) * 1.1)), "black"))
     return parts
+
+
+def mountain(cx, cy, h):
+    """A simple snow-capped mountain, centred at cx, cy, about h tall."""
+    w = h * 1.5
+    base, top = cy + h / 2, cy - h / 2
+    parts = poly([(cx - w / 2, base), (cx, top), (cx + w / 2, base)], "blue", "sky", 9)
+    sx = w * 0.17
+    parts += poly([(cx - sx, top + h * 0.23), (cx, top), (cx + sx, top + h * 0.23),
+                   (cx + sx * 0.4, top + h * 0.3), (cx, top + h * 0.22), (cx - sx * 0.4, top + h * 0.3)],
+                  "blue", "white", 6)
+    return parts

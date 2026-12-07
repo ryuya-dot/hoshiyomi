@@ -129,6 +129,8 @@ def icon(spec, cx, cy, h):
         return [Text(cx, cy, "？", int(h), kw.get("color", "red"))]
     if name == "burst":
         return sh.burst(cx, cy, h / 2)
+    if name == "mountain":
+        return sh.mountain(cx, cy, h)
     if name == "postage_stamp":
         return sh.postage_stamp(cx, cy, h, kw.get("label", "1セント"))
     if name == "text":
