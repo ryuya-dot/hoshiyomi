@@ -42,6 +42,8 @@ python3 episodes/ep10_henji.py    # → out/ep10_henji.mp4
 | `episodes/ep07_mukaebi.py` | #07「迎え火」：1986年の8mmフィルム（セピア・無声） |
 | `episodes/ep08_gensui.py` | #08「減水」：2026年のスマホ縦動画（VHSではない） |
 | `episodes/ep09_kairanban.py` | #09「回覧板」：スキャナーで読み込む回覧板 |
+| `lib/yurei.py` | リアル寄りの幽霊（濡れた白いワンピースの女）：なめらかな形状＋陰影、数百本の髪、本物らしい目 |
+| `oneshots/mimamori.py` | 単発「留守中の見守りカメラ」：見守りアプリの画面＋赤外線カメラ映像 |
 | `oneshots/navi.py` | 単発「深夜のナビ」：ドライブレコーダー（前方＋車内IR）の2画面 |
 | `episodes/ep10_henji.py` | #10「返事」：アーカイブ管理人のお知らせ動画（最終話。コメント欄の名前・本文は架空） |
 

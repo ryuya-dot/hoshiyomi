@@ -11,7 +11,7 @@ SKIN = (150, 153, 147)
 SHEEN = (62, 66, 63)
 
 
-def face_patch(w, h, seed=0, look=(0.0, 0.0)):
+def face_patch(w, h, seed=0, look=(0.0, 0.0), realistic=False):
     """A drowned face as a soft-shaded patch. Returns (luma 'L', alpha 'L', pupil offsets in px)."""
     r = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -19,38 +19,54 @@ def face_patch(w, h, seed=0, look=(0.0, 0.0)):
     v = (yy - h * .45) / (h / 2)
     narrow = 1 - .28 * np.clip(v, 0, 1)                       # long, narrowing jaw
     rr = (u / narrow) ** 2 + v ** 2
-    alpha = np.clip((1.0 - rr) * 6, 0, 1)
+    alpha = np.clip((1.0 - rr) * 2.2, 0, 1) ** 1.3      # soft edge: the face melts into the hair
     lum = .56 - .24 * rr
     def blob(cx, cy, sx, sy, k):
         return k * np.exp(-(((u - cx) / sx) ** 2 + ((v - cy) / sy) ** 2))
     eyes = []
     for s_ in (-1, 1):
         ex, ey = s_ * .36 + r.normal(0, .02), -.18 + r.normal(0, .02)
-        lum -= blob(ex, ey, .27, .23, .45)                   # sunken sockets
-        lum -= blob(ex, ey, .14, .12, .5)                    # the hole itself
+        if realistic:  # real eyes: shadowed sockets, grey whites, big dark irises, heavy lids
+            lum -= blob(ex, ey, .27, .22, .30)
+            ew = blob(ex, ey + .01, .13, .045, 1.0)
+            lum = lum * (1 - .7 * ew) + .52 * ew
+            lum -= blob(ex + look[0] * .04, ey + .012, .045, .042, .55)
+            lum -= blob(ex, ey - .045, .15, .025, .22)        # upper lid
+            lum -= blob(ex, ey + .055, .14, .02, .1)          # lower lid
+        else:
+            lum -= blob(ex, ey, .27, .23, .45)               # sunken sockets
+            lum -= blob(ex, ey, .14, .12, .5)                # the hole itself
         lum -= blob(s_ * .5, .25, .18, .3, .12)              # hollow cheeks
         eyes.append((ex, ey))
     lum -= blob(0, .18, .07, .05, .25)                      # nostrils
-    lum -= blob(0, .6, .12, .22, .7)                        # mouth hangs open, too long
+    lum -= blob(0, .58, .15, .11, .62)                      # mouth hangs open
+    lum -= blob(0, .68, .1, .08, .35)                       # dark inside, slack jaw
+    lum += blob(0, .47, .18, .04, .06)                      # upper lip catches a little light
     lum -= blob(0, .52, .2, .05, .15)
     lum += blob(-.15, -.55, .35, .2, .08)                   # wet forehead sheen
     tex = np.asarray(Image.fromarray((r.random((h // 4 + 1, w // 4 + 1)) * 255).astype(np.uint8))
                      .resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
     streak = np.repeat(r.random((1, w)), h, 0)
-    lum = lum * (.85 + .25 * tex) * (.9 + .12 * streak)
+    mott = np.asarray(Image.fromarray((r.random((h // 14 + 1, w // 14 + 1)) * 255).astype(np.uint8))
+                      .resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
+    fine = r.normal(0, 1, (h, w)).astype(np.float32)
+    lum = lum * (.85 + .25 * tex) * (.9 + .12 * streak) * (.88 + .2 * mott) + fine * 0.015
+    for s_ in (-1, 1):
+        lum += blob(s_ * .3, .05, .12, .08, .05)               # cheekbones
+        lum -= blob(s_ * .36, -.02, .22, .05, .12)             # bags under the eyes
     pupils = []
     for (ex, ey) in eyes:  # tiny pinpoint pupils, both staring at the lens
         px, py = ex + look[0] * .05, ey + look[1] * .05
-        lum += blob(px, py, .035, .035, .9)
+        lum += blob(px, py, .035, .035, .9) if not realistic else blob(px + .015, py - .005, .012, .012, .5)
         pupils.append(((px) * w / 2, (py) * h / 2 + h * .45 - h / 2))
     L = Image.fromarray((np.clip(lum, 0, 1) * 255).astype(np.uint8))
     A = Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1, w * .01)))
     return L, A, pupils
 
 
-def paste_face(im, cx, cy, fw, fh, angle, seed=0):
+def paste_face(im, cx, cy, fw, fh, angle, seed=0, realistic=False):
     """Paste a face patch centred at (cx, cy), rotated by angle (radians). Returns pupil points."""
-    L, A, pupils = face_patch(int(fw), int(fh), seed)
+    L, A, pupils = face_patch(int(fw), int(fh), seed, realistic=realistic)
     deg = -np.degrees(angle)
     Lr = L.rotate(deg, resample=Image.BICUBIC, expand=True)
     Ar = A.rotate(deg, resample=Image.BICUBIC, expand=True)
