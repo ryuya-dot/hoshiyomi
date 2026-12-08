@@ -301,19 +301,11 @@ CAPS = [(TALK, TALK + len(owner) / SR + 0.4, "［あなた］…誰ですか。�
         (UNSTABLE[0] + 1.0, UNSTABLE[0] + 1.0 + len(whisper) / SR + 0.6, "いま、いくね。")]
 
 
+SKIP = 3.5          # no title card: the video opens on the notification
+
+
 def frame(fi):
-    t = fi / FPS
-    if t < 3.5:
-        im = Image.new('RGB', (W, H), (0, 0, 0))
-        d = ImageDraw.Draw(im)
-        a = int(235 * smooth(t / 0.4) * (1 - smooth((t - 3.1) / 0.4)))
-        c = (a, a, a)
-        text_c(d, 470, "ホラー再生中", F(GOTH, 36), c)
-        text_c(d, 530, "留守中の見守りカメラ", F(GOTH, 60), c)
-        text_c(d, 680, "スマートフォンの画面録画", F(GOTH, 34), c)
-        text_c(d, 730, "提供：不明", F(GOTH, 34), c)
-        text_c(d, 950, "※イヤホン推奨・音量注意", F(GOTH, 30), c)
-        return to_np(im)
+    t = fi / FPS + SKIP
     if t < FADE:
         return app(t, fi)
     a = app(FADE - 0.01, fi) * (1 - smooth((t - FADE) / 0.8))
@@ -326,44 +318,100 @@ def frame(fi):
     return to_np(im)
 
 
-# ------------------------------------------------------------------ audio (what the camera mic picks up)
-M = Mixer(DUR)
-n = int((OFFLINE - 5.0) * SR)
-M.add(5.0, band(n, 1500, 8000) * 0.006 + band(n, 50, 300) * 0.01 + np.sin(PI2 * 50 * T(n)) * 0.004)  # cam hiss + fridge
+# ------------------------------------------------------------------ audio (camera mic + score), in story time
+M = Mixer(END_T)
+r = np.random.default_rng(4)
+
+
+def seg(t0, t1):
+    return int((t1 - t0) * SR)
+
+
+# room tone + a sub-bass you feel more than hear, from the first second
+n = seg(NOTIF[0], OFFLINE)
+tt = T(n)
+M.add(NOTIF[0], band(n, 1500, 8000) * 0.006 + band(n, 50, 300) * 0.01)
+rumble = (np.sin(PI2 * 31 * tt) + 0.8 * np.sin(PI2 * 33.7 * tt)) * (0.6 + 0.4 * np.sin(PI2 * 0.09 * tt))
+M.add(NOTIF[0], rumble * np.linspace(0.04, 0.09, n) * env(n, 2.0, 0.01))
 ding = np.sin(PI2 * 1175 * T(ns(0.3))) * dec(ns(0.3), 0.1)
 M.add(NOTIF[0], ding, 0.18)
 
 
-def hum(dur):
-    """A woman humming a slow lullaby, heard through the camera's small mic."""
-    notes = [(392, .9), (440, .9), (392, .6), (330, 1.2), (294, .9), (330, .9), (392, 1.6),
-             (440, .9), (392, .9), (330, .6), (294, 1.2), (262, 2.0)]
+def voice_hum(dur, seed, base=1.0, drift=0.06):
+    """A woman humming a lullaby that keeps going flat: jittery pitch, nasal 'mm', breaths,
+    phrases that stop half-way."""
+    rr = np.random.default_rng(seed)
+    notes = [(392, .9), (440, .9), (392, .6), (330, 1.3), (294, .9), (330, .9), (392, 1.7),
+             (440, .9), (392, .9), (330, .6), (294, 1.3), (262, 2.2)]
     out = np.zeros(ns(dur), np.float32)
-    t0 = 0.0
+    t0, phrase = 0.0, 0
+    harm = np.arange(1, 14)
     while t0 < dur - 1:
-        for f, l in notes:
-            nn = ns(l)
+        cut = rr.integers(5, len(notes) + 1) if phrase % 2 else len(notes)   # sometimes she just stops
+        for f, l in notes[:cut]:
+            nn = ns(l * rr.uniform(0.95, 1.25))
             i = ns(t0)
             if i + nn > len(out):
                 break
-            tt = T(nn)
-            vib = 1 + 0.008 * np.sin(PI2 * 5.2 * tt)
-            ph = np.cumsum(f * vib) / SR
-            s = sum(np.sin(PI2 * ph * h_) / h_ ** 1.6 for h_ in range(1, 7))
-            out[i:i + nn] += s * env(nn, 0.12, 0.18)
-            t0 += l
-        t0 += 1.5
-    out = band_sig(out, 180, 2200)
+            tt_ = T(nn)
+            flat = 1 - drift * (t0 / dur)                                      # goes flatter and flatter
+            jit = 1 + 0.012 * np.cumsum(rr.normal(0, 1, nn)) / np.sqrt(np.arange(1, nn + 1)) \
+                + 0.01 * np.sin(PI2 * 4.6 * tt_)
+            ph = np.cumsum(f * base * flat * jit) / SR
+            fr = harm * f * base * flat
+            g = np.exp(-((fr - 260) / 170) ** 2) + 0.35 * np.exp(-((fr - 2500) / 450) ** 2) + 0.05
+            s_ = sum(g[k] * np.sin(PI2 * ph * harm[k]) for k in range(len(harm)))
+            shimmer = 1 + 0.15 * band(nn, 2, 12)
+            out[i:i + nn] += s_ * env(nn, 0.15, 0.25) * shimmer
+            t0 += nn / SR
+        if i + ns(0.8) < len(out):  # a breath before the next phrase
+            nb = ns(0.7)
+            out[ns(t0) + ns(.2):ns(t0) + ns(.2) + nb] += band(nb, 500, 4000)[:len(out) - ns(t0) - ns(.2)] * \
+                np.sin(np.linspace(0, np.pi, nb))[:len(out) - ns(t0) - ns(.2)] ** 2 * 0.25
+        t0 += rr.uniform(1.4, 2.6)
+        phrase += 1
     return out / (np.abs(out).max() + 1e-9)
 
 
-hm = hum(HUM[1] - HUM[0])
-M.add(HUM[0], hm * np.linspace(0.05, 0.12, len(hm)), 0.8, pan=0.3)
+hum_len = TALK + 3.6 - HUM[0]                                    # it stops the moment you speak
+h1 = voice_hum(hum_len, 1)
+h2 = voice_hum(hum_len, 1, base=0.5 * 1.01)                      # someone else, an octave down, a beat behind
+mix = np.zeros(len(h1) + ns(0.35), np.float32)
+mix[:len(h1)] += h1
+mix[ns(0.35):ns(0.35) + len(h2)] += h2 * 0.55
+mic = np.tanh(band_sig(mix, 200, 3600) * 1.6)
+mic = C.room(mic, 150, 4000, 0.4, 0.09)[:len(mic)] * 0.6 + mic * 0.4
+fadein = np.clip(np.arange(len(mic)) / SR / 6.0, 0, 1)
+mic[-ns(0.06):] *= np.linspace(1, 0, ns(0.06))                    # cut, not faded
+M.add(HUM[0], mic / np.abs(mic).max() * fadein, 0.24, pan=0.25)
+
+# the door
 nn = ns(3.8)
 creak = np.sin(PI2 * np.cumsum(90 + 40 * np.sin(PI2 * 0.7 * T(nn)) + 30 * band(nn, 1, 8)) / SR)
-M.add(DOOR[0], band_sig(np.tanh(creak * 3), 200, 3000) * env(nn, .3, .5) * 0.05)
+M.add(DOOR[0], band_sig(np.tanh(creak * 3), 200, 3000) * env(nn, .3, .5) * 0.07)
+
+# glass: two close high tones rubbing against each other once a "person" is detected
+n = seg(PERSON_EVT, TALK + 3.6)
+tt = T(n)
+glass = sum(np.sin(PI2 * f * tt + k) for k, f in enumerate((1976, 2093, 2217))) * (0.6 + 0.4 * np.sin(PI2 * 0.31 * tt))
+glass[-ns(0.06):] *= np.linspace(1, 0, ns(0.06))
+M.add(PERSON_EVT, glass * np.linspace(0, 0.012, n), pan=-0.3)
+
+# a reversed swell sucks the air out right before she is standing there
+nn = ns(1.6)
+swell = band(nn, 300, 8000) * np.linspace(0, 1, nn) ** 3
+M.add(DROP1 - 1.6, swell, 0.12)
+M.add(DROP1, boom(1.6, 55, 30, 0.6, 0.45))
+
+# a low cluster grows under her while she stands there
+n = seg(DROP1, TALK + 3.6)
+tt = T(n)
+cl = sum(band_sig(2 * ((f * tt) % 1) - 1, 20, 320) for f in (55.0, 58.3, 61.7))
+cl[-ns(0.06):] *= np.linspace(1, 0, ns(0.06))
+M.add(DROP1, cl / np.abs(cl).max() * np.linspace(0.01, 0.07, n))
+
+# drips
 pl = lambda f: np.sin(PI2 * f * T(ns(0.12))) * dec(ns(0.12), 0.02)  # noqa: E731
-r = np.random.default_rng(4)
 tt_ = DROP1 + 0.5
 while tt_ < DROP3:
     M.add(tt_, pl(r.uniform(1800, 2600)), 0.05)
@@ -371,29 +419,47 @@ while tt_ < DROP3:
 for x in (DROP1, DROP2, DROP3):
     M.add(x, C.glitch_sig(0.12, 0.12))
 M.add(PERSON_EVT + 3.5, ding, 0.12)
+
+# you speak — and everything stops
 M.add(TALK, owner, 0.5)
 M.add(TALK + len(owner) / SR, band(ns(0.4), 300, 3000) * env(ns(0.4), .01, .1) * 0.03)
-nn = ns(2.0)
+
+# the head turns: joint cracks, a slow breath in, a cluster rising in pitch
 crack = np.zeros(ns(0.1), np.float32)
 for k in range(6):
     i = ns(r.uniform(0, 0.08))
     cc = band(ns(0.006), 1500, 7000) * dec(ns(0.006), 0.0015)
     crack[i:i + len(cc)] += cc
 for k in range(5):
-    M.add(TURN[0] + k * (TURN[1] - TURN[0]) / 5, crack, 0.2)
-n = int((OFFLINE - TURN[0]) * SR)
+    M.add(TURN[0] + k * (TURN[1] - TURN[0]) / 5, crack, 0.25)
+n = seg(TURN[0], DROP2)
 tt = T(n)
-M.add(TURN[0], (np.sin(PI2 * 41 * tt) + .7 * np.sin(PI2 * 43.1 * tt) + .3 * band(n, 60, 250)) * np.linspace(0, .12, n)
-      * env(n, .5, .05))
-M.add(DROP3, boom(1.4, 60, 30, 0.5, 0.55))
+rise = sum(np.sin(PI2 * np.cumsum(f * (1 + 0.6 * tt / tt[-1])) / SR) for f in (220, 233, 247))
+rise[-ns(0.05):] *= np.linspace(1, 0, ns(0.05))
+M.add(TURN[0], rise * np.linspace(0, 0.03, n))
+nb = ns(2.5)
+M.add(TURN[0] + 0.5, band(nb, 200, 2500) * np.sin(np.linspace(0, np.pi, nb)) ** 2 * 0.05, pan=0.2)
+
+# she is under the lens: a dissonant hit, then the stutter and the whisper
+n = ns(2.6)
+tt = T(n)
+hit = sum(band_sig(2 * ((f * tt) % 1) - 1, 40, 4000) for f in (110, 116.5, 155.6, 233))
+hit = np.tanh(hit * 1.5) * dec(n, 0.9)
+M.add(DROP3, hit / np.abs(hit).max(), 0.35)
+M.add(DROP3, boom(1.6, 60, 28, 0.6, 0.6))
+M.add(DROP3, band(ns(0.4), 200, 9000) * dec(ns(0.4), 0.08), 0.25)
 nn = ns(2.0)
 gur = band(nn, 150, 1200) * (0.5 + 0.5 * np.sin(PI2 * 7 * T(nn))) * np.sin(np.linspace(0, np.pi, nn)) ** 2
-M.add(DROP3 + 0.1, gur, 0.08)
-M.add(UNSTABLE[0] + 1.0, whisper, 0.5, pan=0.5)
+M.add(DROP3 + 0.1, gur, 0.1)
+M.add(UNSTABLE[0] + 1.0, whisper, 0.55, pan=0.5)
 for k in range(8):
-    M.add(UNSTABLE[0] + k * 0.35, C.glitch_sig(0.08, 0.06))
+    M.add(UNSTABLE[0] + k * 0.35, C.glitch_sig(0.08, 0.07))
+M.A[ns(OFFLINE):] *= 0.0                                         # offline: dead silence
 nn = ns(0.04)
-M.add(CAMDOT, band(nn, 1000, 6000) * dec(nn, 0.01), 0.15)        # a tiny click: the phone's camera
-wav = M.write(os.path.join(OUT, 'mimamori_audio.wav'))
+M.add(CAMDOT, band(nn, 1000, 6000) * dec(nn, 0.01), 0.2)          # a tiny click: the phone's camera
 
+M.A = M.A[ns(SKIP):]
+M.n = len(M.A)
+wav = M.write(os.path.join(OUT, 'mimamori_audio.wav'))
+N = int((END_T - SKIP) * FPS)
 C.render(frame, N, wav, os.path.join(OUT, 'mimamori.mp4'), loudness_boost_db=6)
