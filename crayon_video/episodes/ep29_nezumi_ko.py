@@ -21,7 +21,7 @@ EPISODE = dict(
         dict(layout="people", music="build",
              args=dict(persons=[dict(shirt="blue", mood="smile"), dict(shirt="green", mood="smile"),
                                 dict(shirt="red", mood="smile"), dict(shirt="purple", mood="smile")],
-                       stamp="2→4→8→16", stamp_on="倍"),
+                       stamp="2・4・8・16…", stamp_on="倍"),
              tt=["誘うたびに、人数は【倍】。2人、4人、8人、16人…。"]),
         dict(layout="counter", music="build",
              args=dict(start=2, end=8600000000, label="33回目に必要な人数", unit="人",
