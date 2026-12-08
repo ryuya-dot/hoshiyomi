@@ -132,7 +132,12 @@ def front(t, fi):
     a[HOR + 1:] = (g + tex) * (0.08 + 1.6 * light)
     im = C.to_pil(np.repeat(a[..., None], 3, 2) * np.array([1.0, .96, .86], np.float32))
     d = ImageDraw.Draw(im)
-    # trees and reflectors along both sides, nearest last
+    def P(xw, yw, z):
+        """World (x across, y up, z ahead) → screen, with the same curve as the road surface."""
+        sc = FL / z
+        return (CW / 2 + (xw + cur * z * z) * sc, HOR + (CAMH - yw) * sc)
+
+    # trees beyond the guardrail, far to near
     for side in (-1, 1):
         k0 = int(d0 // 7)
         for k in range(k0 + 12, k0, -1):
@@ -140,21 +145,35 @@ def front(t, fi):
             if z < 1.2:
                 continue
             s = FL / z
-            py = HOR + CAMH * s
-            px = CW / 2 + (side * (hw + 1.6 + (k * 37 % 5) * .3) - cur * z * z) * s
+            px, py = P(side * (hw + 1.8 + (k * 37 % 5) * .3), 0, z)
             lit = int(np.clip(140 / (1 + .02 * z * z), 4, 120))
             h = 7 * s
-            d.polygon([(px - 1.4 * s, py - .9 * s), (px, py - h), (px + 1.4 * s, py - .9 * s)], fill=(lit // 3, lit // 3, lit // 4))
+            d.polygon([(px - 1.4 * s, py - .9 * s), (px, py - h), (px + 1.4 * s, py - .9 * s)],
+                      fill=(lit // 3, lit // 3, lit // 4))
             d.rectangle([px - .12 * s, py - 1 * s, px + .12 * s, py], fill=(lit // 2, lit // 2, lit // 3))
-            rx = CW / 2 + (side * (hw + .4) - cur * z * z) * s
-            if z < 60:
-                r = max(1.5, .08 * s)
-                d.ellipse([rx - r, py - .7 * s - r, rx + r, py - .7 * s + r], fill=(255, 150, 40))
+    # guardrail right on the road edge: a band along the curve, posts, and reflectors on it
+    zs = np.concatenate([np.linspace(1.3, 8, 20), np.linspace(8, 70, 40)])
+    for side in (-1, 1):
+        xg = side * (hw + 0.35)
+        for z0, z1 in zip(zs[:-1], zs[1:]):
+            lit = int(np.clip(170 / (1 + .015 * z0 * z0), 6, 160))
+            quad = [P(xg, .75, z0), P(xg, .75, z1), P(xg, .5, z1), P(xg, .5, z0)]
+            d.polygon(quad, fill=(lit, lit, int(lit * .95)))
+        for zp in np.arange(4 - (d0 % 4), 70, 4):  # posts move with the car
+            if zp < 1.3:
+                continue
+            lit = int(np.clip(120 / (1 + .015 * zp * zp), 5, 110))
+            (x0, y0), (x1, y1) = P(xg, .75, zp), P(xg, 0, zp)
+            d.line([(x0, y0), (x1, y1)], fill=(lit, lit, lit), width=max(1, int(.06 * FL / zp)))
+            if zp < 60:
+                rx, ry = P(xg, .62, zp)
+                r = max(1.5, .07 * FL / zp)
+                d.ellipse([rx - r, ry - r, rx + r, ry + r], fill=(255, 150, 40))
     if FIG_T <= t < BRAKE_T + 0.35:  # someone in the road, in the headlights
         z = 24 - (DIST[min(fi, N)] - DIST[int(FIG_T * FPS)]) - 3 * (t - FIG_T)
         z = max(z, 4.0)
         s = FL / z
-        px, py = CW / 2 + (0.2 - cur * z * z) * s, HOR + CAMH * s
+        px, py = P(0.2, 0, z)
         g = Image.new('RGB', (CW, CH), (0, 0, 0))
         yobi.ghost(g, px, py, 2.1 * s, tilt=-.5, face='full' if z < 16 else 'peek', hair_len=.55,
                    seed=int(z), drips=False)
