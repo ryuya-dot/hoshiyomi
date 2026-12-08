@@ -42,6 +42,7 @@ python3 episodes/ep10_henji.py    # → out/ep10_henji.mp4
 | `episodes/ep07_mukaebi.py` | #07「迎え火」：1986年の8mmフィルム（セピア・無声） |
 | `episodes/ep08_gensui.py` | #08「減水」：2026年のスマホ縦動画（VHSではない） |
 | `episodes/ep09_kairanban.py` | #09「回覧板」：スキャナーで読み込む回覧板 |
+| `oneshots/navi.py` | 単発「深夜のナビ」：ドライブレコーダー（前方＋車内IR）の2画面 |
 | `episodes/ep10_henji.py` | #10「返事」：アーカイブ管理人のお知らせ動画（最終話。コメント欄の名前・本文は架空） |
 
 ## シリーズ共通の約束事
