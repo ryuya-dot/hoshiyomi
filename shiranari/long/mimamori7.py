@@ -253,12 +253,12 @@ def timelapse(cam, day, t, dur, fi, plate_img):
 
 
 # ------------------------------------------------------------------ the nights
-HEAD, LAPSE = 3.0, 7.0
-REAL0 = 2 * 3600 + 13 * 60 + 40    # the real-time part starts at 02:13:40
+HEAD, LAPSE, MEMO = 1.5, 3.0, 5.5
+REAL0 = 2 * 3600 + 13 * 60 + 58    # real time starts at 02:13:58, so things happen right at 2:14
 
 
-def night_frame(day, scene_fn, S, memo, memo_dur=8.0, cam='LIVING', lapse_plate=None):
-    total = HEAD + LAPSE + S + (memo_dur if memo else 0)
+def night_frame(day, scene_fn, S, memo, cam='LIVING', lapse_plate=None):
+    total = HEAD + LAPSE + S + (MEMO if memo else 0)
 
     def frame(lt, fi):
         if lt < HEAD:
@@ -267,7 +267,7 @@ def night_frame(day, scene_fn, S, memo, memo_dur=8.0, cam='LIVING', lapse_plate=
             return timelapse(cam, day, lt - HEAD, LAPSE, fi, lapse_plate())
         if lt < HEAD + LAPSE + S:
             return scene_fn(lt - HEAD - LAPSE, fi)
-        return card(memo, lt - HEAD - LAPSE - S, memo_dur, sub="（持ち主のメモより）")
+        return card(memo, lt - HEAD - LAPSE - S, MEMO, sub="（持ち主のメモより）")
     return total, frame
 
 
@@ -284,61 +284,93 @@ def stutter(fn):
     return wrapped
 
 
-# night 1: the door opens by itself
+def tear(f, fi):
+    r = np.random.default_rng(fi)
+    for _ in range(6):
+        y0 = int(r.integers(0, VH - 40))
+        f[y0:y0 + 40] = np.roll(f[y0:y0 + 40], int(r.integers(-80, 80)), 1)
+    return f
+
+
+# night 1: the door opens, something white crosses the gap
+N1 = dict(door=(1.5, 5.5), cross=(8.0, 9.4), glitch=16.5)
+
+
 def n1(t, fi):
-    door = 0.15 * smooth((t - 15) / 7)
-    f = ir_feed(plate('living', door), fi)
+    door = 0.3 * smooth((t - N1['door'][0]) / (N1['door'][1] - N1['door'][0]))
+    a = plate('living', door)
+    c0, c1 = N1['cross']
+    if c0 <= t < c1:  # a pale shape passes behind the gap, right to left
+        x = 1262 - (t - c0) / (c1 - c0) * 70
+        yy, xx = np.mgrid[0:SH, 0:SW].astype(np.float32)
+        m = np.exp(-(((xx - x) / 14) ** 2)) * ((yy > 190) & (yy < 465)) * (xx > 1080 + 180 * (1 - door))
+        a = a + (m * 0.35)[..., None]
+    f = ir_feed(a, fi)
+    if N1['glitch'] <= t < N1['glitch'] + 0.3:
+        f = tear(f, fi)
     return cam_osd(f, 'LIVING', 0, REAL0 + t)
 
 
-# night 2: humming, nothing to see
+# night 2: the TV comes on by itself (it was unplugged)
+N2 = dict(tv=(2.0, 10.0), knock=14.0, glitch=19.0)
+
+
 def n2(t, fi):
-    f = ir_feed(plate('living', 0.15), fi)
+    a = plate('living', 0.3)
+    if N2['tv'][0] <= t < N2['tv'][1]:
+        r = np.random.default_rng(fi)
+        a[300:400, 860:1040] = (0.55 + 0.4 * r.random((100, 180, 1))).astype(np.float32)
+        yy, xx = np.mgrid[0:SH, 0:SW].astype(np.float32)
+        flick = 0.75 + 0.25 * r.random()
+        a = a + (np.exp(-(((xx - 950) / 420) ** 2 + ((yy - 420) / 300) ** 2)) * 0.28 * flick)[..., None]
+    f = ir_feed(a, fi)
+    if N2['glitch'] <= t < N2['glitch'] + 0.3:
+        f = tear(f, fi)
     return cam_osd(f, 'LIVING', 1, REAL0 + t)
 
 
-# night 3: wet footprints appear one at a time
+# night 3: wet footprints appear one at a time, from the hallway to the sofa
 def n3(t, fi):
     a = plate('living', 0.35)
-    n = int(np.clip((t - 10) / 3.0, 0, 10))
-    a = footprints(a, n)
-    f = ir_feed(a, fi)
-    return cam_osd(f, 'LIVING', 2, REAL0 + t)
+    a = footprints(a, int(np.clip((t - 2) / 2.0, 0, 10)))
+    return cam_osd(ir_feed(a, fi), 'LIVING', 2, REAL0 + t)
 
 
 # night 4: someone in the dark hallway
+N4 = dict(on=3.0, turn=16.0, gone=26.0)
+
+
 def n4(t, fi):
     a = plate('living', 1.0)
-    if 12 <= t < 40:
-        L, A, _ = fig('hall', h=300, view='back' if t < 30 else 'turn', turn=0.5, tilt=-.3, seed=11)
-        a = yurei.composite(a, L, A, 1170, 470, light=0.35 * smooth((t - 12) / 3))
+    if N4['on'] <= t < N4['gone']:
+        L, A, _ = fig(('hall', t >= N4['turn']), h=300, view='back' if t < N4['turn'] else 'turn', turn=0.6,
+                      tilt=-.3, seed=11)
+        a = yurei.composite(a, L, A, 1170, 470, light=0.4 * smooth((t - N4['on']) / 1.5))
     f = ir_feed(a, fi)
-    if 39.7 <= t < 40.2:  # the picture tears for a moment
-        r = np.random.default_rng(fi)
-        for _ in range(6):
-            y0 = int(r.integers(0, VH - 40))
-            f[y0:y0 + 40] = np.roll(f[y0:y0 + 40], int(r.integers(-80, 80)), 1)
+    if N4['gone'] - 0.3 <= t < N4['gone'] + 0.2:
+        f = tear(f, fi)
     return cam_osd(f, 'LIVING', 3, REAL0 + t)
 
 
 # night 5: two cameras
+N5 = dict(on=2.0, gone=18.0, door=(20.0, 30.0), bdoor=32.0, cut=42.0)
+
+
 def n5(t, fi):
     out = np.zeros((VH, VW, 3), np.float32)
-    if t < 58:
+    if t < N5['cut']:
         a = plate('living', 1.0)
-        if 5 <= t < 25:
+        if N5['on'] <= t < N5['gone']:
             L, A, _ = fig('back', h=470, view='back', tilt=-.4, seed=5)
             a = yurei.composite(a, L, A, 640, 555, light=1.05)
-        if t >= 25:
+        if t >= N5['gone']:
             a = puddle(a)
-        b = plate('bedroom', smooth((t - 30) / 15), 'sleep')
-        if t >= 45:
+        b = plate('bedroom', smooth((t - N5['door'][0]) / (N5['door'][1] - N5['door'][0])), 'sleep')
+        if t >= N5['bdoor']:
             L, A, _ = fig('bdoor', h=330, view='front', tilt=-.35, seed=12)
             b = yurei.composite(b, L, A, 1235, 462, light=0.55)
-        fl = ir_feed(a, fi, 632, 356)
-        fb = ir_feed(b, fi + 7, 632, 356)
-        out[182:538, 6:638] = fl
-        out[182:538, 642:1274] = fb
+        out[182:538, 6:638] = ir_feed(a, fi, 632, 356)
+        out[182:538, 642:1274] = ir_feed(b, fi + 7, 632, 356)
         out = osd(out, [(16, 192, clock(4, REAL0 + t), 20, (240, 240, 240)), (16, 216, "LIVING", 20, (240, 240, 240)),
                         (652, 192, clock(4, REAL0 + t), 20, (240, 240, 240)), (652, 216, "BEDROOM", 20, (240, 240, 240)),
                         (560, 140, "● REC", 22, (240, 60, 60))])
@@ -348,31 +380,37 @@ def n5(t, fi):
 
 
 # night 6: at the bedside
+N6 = dict(on=3.0, turn=(26.0, 34.0), gone=40.0, eyes=46.0)
+
+
 def n6(t, fi):
-    eyes_open = t >= 63
-    a = plate('bedroom', 1.0, 'sleep', eyes_open)
-    if 6 <= t < 55:
-        # standing at the head of the bed, head bent right down over the sleeper's face
-        if t < 40:
+    a = plate('bedroom', 1.0, 'sleep', t >= N6['eyes'])
+    if N6['on'] <= t < N6['gone']:
+        if t < N6['turn'][0]:
             L, A, _ = fig('bed0', h=540, view='back', tilt=-.95, seed=13)
         else:
-            step = int(np.clip((t - 40) / 10, 0, 1) * 5)
+            step = int(np.clip((t - N6['turn'][0]) / (N6['turn'][1] - N6['turn'][0]), 0, 1) * 5)
             L, A, _ = fig(('bedturn', step), h=540, view='turn' if step < 5 else 'front', turn=step / 5,
                           tilt=-.95 + .13 * step, seed=13)
         Ll, Al = lean(L, A, -7)
         a = yurei.composite(a, Ll, Al, 800, 590, light=1.0)
-    f = ir_feed(a, fi)
-    return cam_osd(f, 'BEDROOM', 5, REAL0 + t)
+    return cam_osd(ir_feed(a, fi), 'BEDROOM', 5, REAL0 + t)
+
+
+n6s = stutter(n6)
+
+
+def n6_frame(t, fi):
+    return n6s(t, fi, (N6['on'] - 0.3 <= t < N6['on']) or (N6['gone'] - 0.3 <= t < N6['gone']))
 
 
 # night 7: you stay awake
-N7 = dict(hum=(8, 22), look=15, drop1=26, lean=(32, 40), whisper=41, drop2=47, drop3=52, close=56, cut=63)
+N7 = dict(knock=3.0, look=6.5, drop1=11, lean=(14, 22), whisper=23, drop2=28, drop3=32, close=35, cut=42)
 
 
 def n7(t, fi):
     a = plate('living', 1.0)
     if N7['drop1'] <= t < N7['drop2']:
-        # right behind you, bending her head lower and lower over yours (in jerks)
         p = np.floor(smooth((t - N7['lean'][0]) / (N7['lean'][1] - N7['lean'][0])) * 6) / 6
         tilt = -.35 - .6 * p
         L, A, _ = fig(('n7behind', round(tilt, 2)), h=520, view='back', tilt=tilt, seed=14)
@@ -380,21 +418,21 @@ def n7(t, fi):
         a = yurei.composite(a, Ll, Al, 300, 700, light=1.1)
     if t < N7['drop2']:
         a = np.repeat(sofa_owner(a.mean(-1))[..., None], 3, 2)
-    elif N7['drop2'] <= t < N7['drop3']:
+    elif t < N7['drop3']:
         L, A, _ = fig('n7front', h=520, view='front', tilt=-.2, seed=14)
         a = yurei.composite(a, L, A, 300, 760, light=1.1)
-    elif N7['drop3'] <= t < N7['close']:
+    elif t < N7['close']:
         L, A, _ = fig('n7near', h=760, view='front', tilt=-.1, seed=14)
         a = yurei.composite(a, L, A, 560, 1000, light=1.2)
-    elif t >= N7['close']:
+    else:
         a = closeup(a, t)
     if t >= N7['cut']:
         return osd(np.zeros((VH, VW, 3), np.float32), [(560, 340, "NO SIGNAL", 34, (200, 200, 200))])
-    f = ir_feed(a, fi)
-    out = cam_osd(f, 'LIVING', 6, REAL0 + t)
+    out = cam_osd(ir_feed(a, fi), 'LIVING', 6, REAL0 + t)
     im = C.to_pil(out)
     d = ImageDraw.Draw(im)
-    for (a0, a1, cap) in ((N7['look'], N7['look'] + 2.5, "［私］…誰？"),
+    for (a0, a1, cap) in ((N7['knock'], N7['knock'] + 2.0, "［コン、コン、コン］"),
+                          (N7['look'], N7['look'] + 2.5, "［私］…誰？"),
                           (N7['whisper'], N7['whisper'] + 3.0, "ずっと、ここにいたよ。")):
         if a0 <= t < a1:
             bb = d.textbbox((0, 0), cap, font=F(GOTH, 40), stroke_width=3)
@@ -416,117 +454,129 @@ def n7_frame(t, fi):
 def cold_open(t, fi):
     if t < 2.6:
         a = closeup(plate('living', 1.0), t)
-        f = ir_feed(a, fi)
-        return cam_osd(f, 'LIVING', 6, REAL0 + 56 + t)
+        return cam_osd(ir_feed(a, fi), 'LIVING', 6, REAL0 + N7['close'] + t)
     if t < 3.2:
         return np.zeros((VH, VW, 3), np.float32)
-    return card(["見守りカメラ　７日間の記録"], t - 3.2, 4.6, size=60)
+    return card(["見守りカメラ　７日間の記録"], t - 3.2, 4.0, size=60)
 
 
 def intro(t, fi):
     return card(["引っ越して、一週間。", "留守中の部屋を見るために、見守りカメラを付けた。",
-                 "これは、その記録を順番に並べたものです。"], t, 9.0, size=40)
+                 "これは、その記録です。"], t, 6.0, size=40)
+
+
+END_LIVE = 10.5
 
 
 def ending(t, fi):
-    if t < 4.5:
-        return card(["8日目の記録は、ありません。"], t, 4.5)
-    if t < 9.0:
-        return card(["持ち主とは、今も連絡が取れていません。"], t - 4.5, 4.5)
-    if t < 13.5:
-        return card(["このカメラは、今も同じ部屋に設置されています。"], t - 9.0, 4.5)
+    if t < 3.5:
+        return card(["8日目の記録は、ありません。"], t, 3.5)
+    if t < 7.0:
+        return card(["持ち主とは、今も連絡が取れていません。"], t - 3.5, 3.5)
+    if t < END_LIVE:
+        return card(["このカメラは、今も同じ部屋に設置されています。"], t - 7.0, 3.5)
     a = puddle(footprints(plate('living', 1.0), 10))
     f = ir_feed(a, fi)
-    f = osd(f, [(24, 20, "2026/12/10  02:14:" + f"{int(t - 13.5) % 60:02d}", 26, (240, 240, 240)),
+    f = osd(f, [(24, 20, "2026/12/10  02:14:" + f"{int(t - END_LIVE) % 60:02d}", 26, (240, 240, 240)),
                 (24, 54, "LIVING", 26, (240, 240, 240)), (VW - 140, 20, "● LIVE", 26, (240, 60, 60))])
-    if t > 25.0:
-        f *= 1 - smooth((t - 25.0) / 1.0)
+    if t > END_LIVE + 6.0:
+        f *= 1 - smooth((t - END_LIVE - 6.0) / 1.0)
     return f
 
 
 def build_parts():
-    P = [('cold', 7.8, cold_open), ('intro', 9.0, intro)]
+    P = [('cold', 7.2, cold_open), ('intro', 6.0, intro)]
     memos = [
-        ["1日目", "リビングのドアが、勝手に開いた。", "古い家だから、立て付けが悪いんだと思う。"],
-        ["2日目", "女の人の鼻歌が録れていた。", "隣の部屋の音かと思ったけど、", "隣は空き部屋だった。"],
-        ["3日目", "朝、床が濡れていた。雨漏りはしていない。", "足跡は、ソファの前で止まっていた。"],
-        ["4日目", "廊下に、誰か立っていた。", "寝室にもカメラを付けた。今夜から2台で見る。"],
-        ["5日目", "何も覚えていない。", "寝室のドアは、朝、開いていた。", "鍵はかけていたはずだった。"],
-        ["6日目", "もう見たくない。でも、確かめないといけない。", "今夜は、起きて待つことにした。"],
+        ["1日目", "リビングのドアが、勝手に開いた。", "一瞬、白いものが横切った気がする。"],
+        ["2日目", "夜中に、テレビが勝手についていた。", "コンセントは、抜いてあった。"],
+        ["3日目", "朝、床が濡れていた。", "足跡は、ソファの前で止まっていた。"],
+        ["4日目", "廊下に、誰か立っていた。", "寝室にもカメラを付けた。"],
+        ["5日目", "寝室のドアは、朝、開いていた。", "鍵はかけていたはずだった。"],
+        ["6日目", "もう見たくない。", "今夜は、起きて待つことにした。"],
     ]
-    specs = [(n1, 40), (n2, 45), (n3, 48), (n4, 55), (n5, 65), (n6, 70)]
+    specs = [(n1, 20), (n2, 22), (n3, 25), (n4, 30), (n5, 45), (n6_frame, 50)]
     for day, ((fn, S), memo) in enumerate(zip(specs, memos)):
         cam = 'BEDROOM' if day == 5 else 'LIVING'
         lp = (lambda d=day: plate('bedroom', 1.0, 'sleep')) if day == 5 else \
-            (lambda d=day: plate('living', 0.0 if d < 2 else (0.15 if d < 3 else 1.0)))
+            (lambda d=day: plate('living', 0.0 if d < 1 else (0.3 if d < 3 else 1.0)))
         total, frame = night_frame(day, fn, S, memo, cam=cam, lapse_plate=lp)
         P.append((f'day{day + 1}', total, frame))
-    total, frame = night_frame(6, n7_frame, N7['cut'] + 3.0, None, lapse_plate=lambda: plate('living', 1.0, 'sofa'))
+    total, frame = night_frame(6, n7_frame, N7['cut'] + 2.5, None, lapse_plate=lambda: plate('living', 1.0, 'sofa'))
     P.append(('day7', total, frame))
-    P.append(('ending', 26.0, ending))
+    P.append(('ending', END_LIVE + 7.2, ending))
     return P
 
 
 PARTS = build_parts()
 
 
-# ------------------------------------------------------------------ audio per part
+# ------------------------------------------------------------------ audio per part (no humming)
+def knocks(M, t0, gain=0.35, pan=0.5):
+    for k in range(3):
+        M.add(t0 + k * 0.42, C.knock_sig(0.6), gain, pan=pan)
+
+
 def part_audio(name, dur):
     M = C.Mixer(dur)
-    hiss = band(M.n, 1500, 8000) * 0.006 + band(M.n, 50, 300) * 0.008
-    M.bed(hiss)
-    r = np.random.default_rng(hash(name) % 1000)
+    M.bed(band(M.n, 1500, 8000) * 0.006 + band(M.n, 50, 300) * 0.008)
+    r = np.random.default_rng(abs(hash(name)) % 1000)
     off = HEAD + LAPSE
     if name == 'cold':
         M.add(0.0, sfx.hit(2.6), 0.35)
         M.add(0.0, boom(1.6, 60, 28, 0.6, 0.6))
         M.add(3.2, boom(3.0, 45, 25, 1.2, 0.5))
-    elif name in ('intro',):
-        pass
     elif name.startswith('day'):
         day = int(name[3:]) - 1
-        M.add(0.2, boom(2.0, 50, 30, 0.8, 0.25))
+        M.add(0.1, boom(1.4, 50, 30, 0.6, 0.22))
         M.add(HEAD, band(ns(LAPSE), 2000, 9000) * 0.01)
         n = ns(dur - off)
-        M.add(off, sfx.rumble(dur - off) * np.linspace(0.02, 0.05 + 0.01 * day, n) * env(n, 2.0, 0.5))
+        M.add(off, sfx.rumble(dur - off) * np.linspace(0.03, 0.06 + 0.01 * day, n) * env(n, 0.5, 0.3))
         if day == 0:
-            M.add(off + 15, sfx.creak(6.0), 0.08)
-            M.add(off + 34, C.glitch_sig(0.05, 0.05))
+            M.add(off + N1['door'][0], sfx.creak(4.5), 0.09)
+            M.add(off + N1['cross'][0] - 0.2, boom(1.4, 60, 30, 0.5, 0.35))
+            M.add(off + N1['cross'][0], band(ns(1.2), 300, 3000) * env(ns(1.2), .2, .4) * 0.05, pan=0.6)
+            M.add(off + N1['glitch'], C.glitch_sig(0.3, 0.15))
         elif day == 1:
-            h = sfx.hum_through_mic(32.0, seed=2)
-            h *= np.clip(np.arange(len(h)) / SR / 8.0, 0, 1)
-            h[-ns(0.06):] *= np.linspace(1, 0, ns(0.06))
-            M.add(off + 8, h, 0.22, pan=0.4)
+            nt = ns(N2['tv'][1] - N2['tv'][0])
+            static = band(nt, 200, 7000) * 0.09 + np.sin(PI2 * 60 * T(nt)) * 0.02
+            static[-ns(0.03):] *= np.linspace(1, 0, ns(0.03))
+            M.add(off + N2['tv'][0], static * env(nt, 0.01, 0.0), pan=0.3)
+            M.add(off + N2['tv'][0], band(ns(0.05), 1000, 6000) * dec(ns(0.05), 0.01), 0.2)  # CRT click on
+            knocks(M, off + N2['knock'])
+            M.add(off + N2['glitch'], C.glitch_sig(0.3, 0.15))
         elif day == 2:
             for k in range(10):
-                M.add(off + 10 + k * 3.0, sfx.drip(r.uniform(1800, 2600)), 0.07)
-                M.add(off + 10 + k * 3.0 + 0.05, band(ns(0.12), 100, 1500) * dec(ns(0.12), 0.03), 0.06)
-            M.add(off + 36, sfx.swell(3.0), 0.06)
+                tk = off + 2 + k * 2.0
+                M.add(tk, sfx.drip(r.uniform(1800, 2600)), 0.08)
+                M.add(tk + 0.05, band(ns(0.12), 100, 1500) * dec(ns(0.12), 0.03), 0.07)
+            M.add(off + 19, sfx.swell(3.0), 0.07)
+            M.add(off + 22, boom(1.6, 55, 30, 0.6, 0.35))
         elif day == 3:
-            M.add(off + 12, sfx.glass(28) * np.linspace(0, 0.012, ns(28)))
-            M.add(off + 12, boom(1.6, 55, 30, 0.6, 0.35))
-            M.add(off + 39.7, C.glitch_sig(0.3, 0.2))
+            M.add(off + N4['on'], boom(1.6, 55, 30, 0.6, 0.4))
+            M.add(off + N4['on'], sfx.glass(N4['gone'] - N4['on']) * np.linspace(0, 0.014, ns(N4['gone'] - N4['on'])))
+            for k in range(3):
+                M.add(off + N4['turn'] + k * 0.9, sfx.crack(), 0.22)
+            M.add(off + N4['gone'] - 0.3, C.glitch_sig(0.5, 0.25))
         elif day == 4:
-            M.add(off + 3.4, sfx.swell(1.6), 0.1)
-            M.add(off + 5, boom(1.6, 55, 30, 0.6, 0.4))
-            M.add(off + 5, sfx.low_cluster(20) * np.linspace(0.01, 0.06, ns(20)))
-            M.add(off + 25, C.glitch_sig(0.15, 0.1))
-            M.add(off + 30, sfx.creak(15.0), 0.06, pan=0.5)
-            M.add(off + 45, sfx.hit(2.6), 0.25)
-            M.add(off + 58, C.glitch_sig(0.4, 0.3))
+            M.add(off + N5['on'] - 1.6, sfx.swell(1.6), 0.1)
+            M.add(off + N5['on'], boom(1.6, 55, 30, 0.6, 0.45))
+            M.add(off + N5['on'], sfx.low_cluster(16) * np.linspace(0.01, 0.06, ns(16)))
+            M.add(off + N5['gone'], C.glitch_sig(0.15, 0.12))
+            M.add(off + N5['door'][0], sfx.creak(10.0), 0.07, pan=0.5)
+            M.add(off + N5['bdoor'], sfx.hit(2.6), 0.28)
+            M.add(off + N5['cut'], C.glitch_sig(0.4, 0.3))
         elif day == 5:
-            M.add(off + 6, boom(1.6, 55, 30, 0.6, 0.45))
-            M.add(off + 6, sfx.glass(34) * np.linspace(0, 0.014, ns(34)))
-            M.add(off + 10, sfx.gurgle(3.0), 0.06)
-            M.add(off + 24, sfx.gurgle(3.0), 0.06)
+            M.add(off + N6['on'], boom(1.6, 55, 30, 0.6, 0.5))
+            M.add(off + N6['on'], sfx.hit(2.6), 0.2)
+            M.add(off + N6['on'], sfx.glass(N6['gone'] - N6['on']) * np.linspace(0.004, 0.016, ns(N6['gone'] - N6['on'])))
+            M.add(off + 8, sfx.gurgle(3.0), 0.07)
+            M.add(off + 18, sfx.gurgle(3.0), 0.07)
             for k in range(5):
-                M.add(off + 40 + k * 2, sfx.crack(), 0.25)
-            M.add(off + 55, C.glitch_sig(0.15, 0.1))
-            M.add(off + 63, boom(2.0, 45, 25, 0.9, 0.4))
+                M.add(off + N6['turn'][0] + k * 1.6, sfx.crack(), 0.27)
+            M.add(off + N6['gone'], C.glitch_sig(0.15, 0.12))
+            M.add(off + N6['eyes'], boom(2.0, 45, 25, 0.9, 0.4))
         elif day == 6:
-            h = sfx.hum_through_mic(N7['hum'][1] - N7['hum'][0], seed=3)
-            h[-ns(0.06):] *= np.linspace(1, 0, ns(0.06))
-            M.add(off + N7['hum'][0], h, 0.26, pan=0.6)
+            knocks(M, off + N7['knock'], 0.4, pan=0.7)
             owner = band_sig(tts("…だれ？", -1, 0.95), 150, 6000)
             M.add(off + N7['look'], owner, 0.35, pan=-0.3)
             M.add(off + N7['drop1'] - 1.6, sfx.swell(1.6), 0.12)
@@ -535,8 +585,7 @@ def part_audio(name, dur):
                   np.linspace(0.02, 0.08, ns(N7['drop2'] - N7['drop1'])))
             for k in range(6):
                 M.add(off + N7['lean'][0] + k * 1.3, sfx.crack(), 0.22)
-            w = C.whisperize(tts("ずっと、ここに、いたよ。", 2, 0.75))
-            M.add(off + N7['whisper'], w, 0.55, pan=-0.6)
+            M.add(off + N7['whisper'], C.whisperize(tts("ずっと、ここに、いたよ。", 2, 0.75)), 0.55, pan=-0.6)
             M.add(off + N7['drop2'], C.glitch_sig(0.2, 0.15))
             M.add(off + N7['drop3'], sfx.hit(2.6), 0.3)
             M.add(off + N7['close'], sfx.hit(2.6), 0.4)
@@ -544,13 +593,10 @@ def part_audio(name, dur):
             for k in range(10):
                 M.add(off + N7['close'] + 1 + k * 0.6, C.glitch_sig(0.08, 0.07))
             M.A[ns(off + N7['cut']):] *= 0.0
-        if day < 6:   # the memo card after each night: just tape hiss
-            pass
     elif name == 'ending':
-        M.add(13.5, boom(2.0, 45, 25, 1.0, 0.3))
-        h = sfx.hum_through_mic(10.0, seed=4)
-        M.add(17.0, h * np.linspace(0, 1, len(h)), 0.12, pan=0.4)
-        M.A[ns(25.5):] *= 0.0
+        M.add(END_LIVE, boom(2.0, 45, 25, 1.0, 0.3))
+        knocks(M, END_LIVE + 4.0, 0.25, pan=0.7)
+        M.A[ns(END_LIVE + 7.0):] *= 0.0
     return M
 
 
