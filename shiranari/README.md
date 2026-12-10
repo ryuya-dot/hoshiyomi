@@ -69,3 +69,13 @@ PREVIEW="8,20,36" python3 episodes/ep04_teiten.py /tmp/preview
 ```sh
 python3 compile/zenkiroku.py out/ out/zenkiroku/
 ```
+
+## ロング「見守りカメラ 7日間の記録」
+
+章ごとに書き出して（並行して実行できます）、最後につなぎます。チャプター用のタイムスタンプも出力されます。
+
+```sh
+python3 long/mimamori7.py out/long7 parts     # 章の一覧と長さ
+python3 long/mimamori7.py out/long7 3         # 3番目の章だけ書き出す
+python3 long/mimamori7.py out/long7 concat    # つないで 1080p の1本にする
+```
