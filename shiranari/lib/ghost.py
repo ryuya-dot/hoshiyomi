@@ -64,9 +64,173 @@ def face_patch(w, h, seed=0, look=(0.0, 0.0), realistic=False):
     return L, A, pupils
 
 
-def paste_face(im, cx, cy, fw, fh, angle, seed=0, realistic=False):
+def face_relief(w, h, seed=0, look=(0.0, 0.0), man=True):
+    """A face built as a height field and lit, so it shades like a real one.
+    Returns (luma 'L', alpha 'L', pupil offsets from the patch centre in px)."""
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (xx - w / 2) / (w / 2)
+    v = (yy - h * .46) / (h / 2)                                  # v grows downwards
+    narrow = 1 - (.30 if man else .36) * np.clip(v, 0, 1.2) ** 1.4  # cheekbones down to a narrow jaw
+    q = (u / narrow) ** 2 + (v / 1.02) ** 2
+    z = np.sqrt(np.clip(1 - q, 0, 1)) * 0.55                      # the skull's curve
+    alpha = np.clip((1 - q) * 5, 0, 1)
+
+    def g(cx, cy, sx, sy, k):
+        return k * np.exp(-(((u - cx) / sx) ** 2 + ((v - cy) / sy) ** 2))
+
+    ex, ey = 0.36, -0.10
+    z += g(0, -.3, .75, .07, .05)                                 # brow ridge
+    for s_ in (-1, 1):
+        z -= g(s_ * ex, ey, .20, .13, .14)                        # sockets
+        z += g(s_ * ex, ey + .01, .10, .07, .07)                  # eyeballs inside them
+        z += g(s_ * .47, .10, .16, .09, .05)                      # cheekbones
+        z -= g(s_ * .40, .36, .16, .17, .07)                      # hollow cheeks
+        z -= g(s_ * .17, .40, .03, .14, .02)                      # nasolabial folds
+        z -= g(s_ * .075, .315, .035, .022, .05)                  # nostrils
+    ridge = np.exp(-(u / .075) ** 2) * np.clip((v + .12) / .38, 0, 1) * (v < .30)
+    z += 0.17 * ridge                                             # nose bridge
+    z += g(0, .27, .12, .075, .09)                                # nose tip
+    z += g(0, .50, .22, .035, .035)                               # upper lip
+    z += g(0, .615, .19, .04, .04)                                # lower lip
+    z -= g(0, .555, .16, .018, .07)                               # lips parted
+    z += g(0, .86, .22, .09, .04)                                 # chin
+    z -= g(0, .74, .22, .04, .02)
+    # normals and light (IR lamp next to the lens, a little from above), wet sheen
+    dzdx = np.gradient(z, axis=1) * (w / 2)
+    dzdy = np.gradient(z, axis=0) * (h / 2)
+    nrm = np.sqrt(dzdx ** 2 + dzdy ** 2 + 1)
+    nx_, ny_, nz_ = -dzdx / nrm, -dzdy / nrm, 1 / nrm
+    Lv = np.array([0.08, -0.35, 1.0])
+    Lv = Lv / np.linalg.norm(Lv)
+    diff = np.clip(nx_ * Lv[0] + ny_ * Lv[1] + nz_ * Lv[2], 0, 1)
+    Hv = Lv + np.array([0, 0, 1.0])
+    Hv = Hv / np.linalg.norm(Hv)
+    spec = np.clip(nx_ * Hv[0] + ny_ * Hv[1] + nz_ * Hv[2], 0, 1) ** 40
+    mott = np.asarray(Image.fromarray((r.random((h // 10 + 1, w // 10 + 1)) * 255).astype(np.uint8))
+                      .resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
+    fine = r.normal(0, 1, (h, w)).astype(np.float32)
+    alb = 0.68 * (0.88 + 0.2 * mott) + fine * 0.012
+    for s_ in (-1, 1):
+        alb -= g(s_ * ex, ey, .24, .17, .22)                      # bruised, sunken around the eyes
+    alb -= g(0, .556, .15, .016, .55)                             # dark between the lips
+    alb -= g(0, .58, .2, .05, .12)                                # bloodless lips
+    for s_ in (-1, 1):  # the eyes: grey whites, dark iris, heavy upper lid
+        sx_, sy_ = s_ * ex + look[0] * .03, ey + .012 + look[1] * .02
+        white = g(s_ * ex, ey + .012, .085, .032, 1.0)
+        alb = alb * (1 - .8 * white) + .55 * white
+        alb -= g(sx_, sy_, .032, .03, .5)
+        alb -= g(s_ * ex, ey - .03, .11, .018, .25)
+    lum = alb * (0.18 + 0.82 * diff) + spec * 0.22
+    pupils = []
+    for s_ in (-1, 1):
+        px, py = s_ * ex + look[0] * .03 + .012, ey + .004
+        lum += g(px, py, .009, .009, .55)                         # the wet glint
+        pupils.append((px * w / 2, py * h / 2 + h * .46 - h / 2))
+    L = Image.fromarray((np.clip(lum, 0, 1) * 255).astype(np.uint8))
+    A = Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1, w * .015)))
+    return L, A, pupils
+
+
+def smooth_(x):
+    return x * x * (3 - 2 * x)
+
+
+def face_grin(w, h, seed=0, eyes='white'):
+    """The grinning one: bloodless skin, cloudy pupil-less eyes ringed dark, and a smile that
+    runs up into the cheeks, packed with teeth. Lit height field like face_relief."""
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (xx - w / 2) / (w / 2)
+    v = (yy - h * .44) / (h / 2)
+    narrow = 1 - .24 * np.clip(v, 0, 1.2) ** 1.4
+    q = (u / narrow) ** 2 + (v / 1.04) ** 2
+    z = np.sqrt(np.clip(1 - q, 0, 1)) * 0.55
+    alpha = np.clip((1 - q) * 5, 0, 1)
+
+    def g(cx, cy, sx, sy, k):
+        return k * np.exp(-(((u - cx) / sx) ** 2 + ((v - cy) / sy) ** 2))
+
+    # the grin: a curve that climbs into the cheeks, open in the middle, tight at the corners
+    mw = 0.72
+    mc = 0.52 - 0.30 * (u / mw) ** 2
+    oh = 0.15 * np.clip(1 - (u / mw) ** 2, 0, 1) ** 0.6 + 1e-4
+    dist = v - mc
+    inside = np.clip((oh - np.abs(dist)) / 0.012, 0, 1) * (np.abs(u) < mw)
+    lips = np.clip(1 - np.abs(np.abs(dist) - oh) / 0.022, 0, 1) * (np.abs(u) < mw + .03)
+
+    ex, ey = 0.34, -0.12
+    z += g(0, -.32, .75, .07, .05)
+    for s_ in (-1, 1):
+        z -= g(s_ * ex, ey, .21, .14, .13)
+        z += g(s_ * ex, ey + .01, .11, .08, .09)                   # eyeballs bulging a little
+        z += g(s_ * .42, .18, .19, .13, .12)                       # cheeks pushed up by the smile
+        z -= g(s_ * .52, ey + .02, .05, .09, .02)                  # crow's feet
+    crease_w = np.clip((np.abs(u) - .2) / .2, 0, 1) * np.clip((mw + .08 - np.abs(u)) / .08, 0, 1)
+    z -= np.exp(-((dist + oh + .05) / .02) ** 2) * crease_w * .05                      # creases
+    z += 0.15 * np.exp(-(u / .07) ** 2) * smooth_(np.clip((v + .14) / .34, 0, 1)) * smooth_(np.clip((.24 - v) / .1, 0, 1))
+    z += g(0, .22, .11, .07, .07)
+    for s_ in (-1, 1):
+        z -= g(s_ * .07, .27, .03, .02, .04)
+    z += g(0, .9, .22, .08, .04)
+    z = z * (1 - inside) + (z - 0.08) * inside                    # the mouth is a hole
+    dzdx = np.gradient(z, axis=1) * (w / 2)
+    dzdy = np.gradient(z, axis=0) * (h / 2)
+    nrm = np.sqrt(dzdx ** 2 + dzdy ** 2 + 1)
+    Lv = np.array([0.08, -0.35, 1.0]) / np.linalg.norm([0.08, -0.35, 1.0])
+    diff = np.clip((-dzdx * Lv[0] - dzdy * Lv[1] + Lv[2]) / nrm, 0, 1)
+    Hv = (Lv + np.array([0, 0, 1.0])) / np.linalg.norm(Lv + np.array([0, 0, 1.0]))
+    spec = np.clip((-dzdx * Hv[0] - dzdy * Hv[1] + Hv[2]) / nrm, 0, 1) ** 40
+
+    mott = np.asarray(Image.fromarray((r.random((h // 10 + 1, w // 10 + 1)) * 255).astype(np.uint8))
+                      .resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
+    alb = 0.86 * (0.92 + 0.12 * mott) + r.normal(0, 1, (h, w)).astype(np.float32) * 0.01   # bloodless
+    for s_ in (-1, 1):
+        alb -= g(s_ * ex, ey, .24, .16, .5)                        # dark ring round each eye
+    lum = alb * (0.22 + 0.78 * diff) + spec * 0.2
+
+    # eyes: cloudy, no pupils (or a pinprick), wide open
+    pupils = []
+    for s_ in (-1, 1):
+        ball = g(s_ * ex, ey + .01, .12, .075, 1.0)
+        ball = np.clip(ball * 1.6, 0, 1)
+        lum = lum * (1 - ball) + (0.82 + 0.06 * diff) * ball
+        lum -= g(s_ * ex, ey + .01, .045, .045, .12) * ball        # the ghost of an iris
+        if eyes == 'pin':
+            lum -= g(s_ * ex, ey + .01, .012, .012, .8)
+        lum += g(s_ * ex + .02, ey - .01, .012, .01, .4)           # wet glint
+        pupils.append((s_ * ex * w / 2, (ey + .01) * h / 2 + h * .44 - h / 2))
+
+    # teeth: two crowded rows, gums black, the back of the mouth blacker
+    n_teeth = 22
+    k = (u + mw) / (2 * mw) * n_teeth
+    frac = k - np.floor(k)
+    tid = np.floor(k)
+    tooth_var = np.take(r.uniform(.8, 1.05, n_teeth + 2), np.clip(tid.astype(int), 0, n_teeth + 1))
+    tlen = np.take(r.uniform(.62, .95, n_teeth + 2), np.clip(tid.astype(int), 0, n_teeth + 1))   # uneven teeth
+    tilt_ = np.take(r.normal(0, .012, n_teeth + 2), np.clip(tid.astype(int), 0, n_teeth + 1))
+    upper = (dist < -0.008 + tilt_ * (frac - .5)) & (dist > -oh * tlen)
+    lower = (dist > 0.008 + tilt_ * (frac - .5)) & (dist < oh * (tlen - .05))
+    gaps = np.clip(np.minimum(frac, 1 - frac) / 0.08, 0, 1)
+    teeth = (upper | lower) * gaps * inside
+    shade_side = np.clip(1 - (np.abs(u) / mw) ** 2 * 0.75, 0, 1)    # teeth darken toward the corners
+    tooth_l = 0.84 * tooth_var * shade_side * (1 - 0.35 * np.clip(np.abs(dist) / oh, 0, 1))
+    mouth_l = 0.03 * inside
+    lum = lum * (1 - inside) + mouth_l + teeth * tooth_l
+    lum = lum * (1 - 0.75 * lips * (1 - inside))                  # dark, thin lips
+    L = Image.fromarray((np.clip(lum, 0, 1) * 255).astype(np.uint8))
+    A = Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1, w * .015)))
+    return L, A, pupils
+
+
+def paste_face(im, cx, cy, fw, fh, angle, seed=0, realistic=False, relief=False):
     """Paste a face patch centred at (cx, cy), rotated by angle (radians). Returns pupil points."""
-    L, A, pupils = face_patch(int(fw), int(fh), seed, realistic=realistic)
+    if relief == 'grin':
+        L, A, pupils = face_grin(int(fw), int(fh), seed)
+    elif relief:
+        L, A, pupils = face_relief(int(fw), int(fh), seed)
+    else:
+        L, A, pupils = face_patch(int(fw), int(fh), seed, realistic=realistic)
     deg = -np.degrees(angle)
     Lr = L.rotate(deg, resample=Image.BICUBIC, expand=True)
     Ar = A.rotate(deg, resample=Image.BICUBIC, expand=True)

@@ -41,7 +41,7 @@ def _soft(sdf, aa):
     return np.clip(0.5 - sdf / aa, 0, 1)
 
 
-def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=False):
+def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=False, face='real'):
     """h: figure height in px. view: 'back' (hair over the head), 'turn' (head turned, face
     showing through the hair by `turn` 0..1), 'front' (facing, hair parted a little).
     man=True: a gaunt man in a soaked white shirt and dark trousers, short wet hair."""
@@ -123,7 +123,7 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     cr, sr = np.cos(-tilt), np.sin(-tilt)
     hxr = (X - hcx) * cr - (Y - hcy) * sr
     hyr = (X - hcx) * sr + (Y - hcy) * cr
-    hrx, hry = (0.066, 0.086) if man else (0.056, 0.077)
+    hrx, hry = ((0.072, 0.094) if face == 'grin' else (0.066, 0.086)) if man else (0.056, 0.077)
     if man:   # a skull, not an egg: wider cheekbones, tapered jaw
         taper = 1 - 0.28 * np.clip(-hyr / hry, 0, 1) ** 1.5
         head_sdf = (np.hypot(hxr / (hrx * taper), hyr / hry) - 1) * hrx
@@ -151,9 +151,10 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
         fim = Image.new('RGB', (W2, H2), (0, 0, 0))
         fcx = W2 / 2 + hcx * h * ss + (1 - face_vis) * 0.03 * h * ss
         fcy = H2 - hcy * h * ss
-        fw = (0.128 if man else 0.10) * h * ss * (0.55 + 0.45 * face_vis)
-        pts = _g.paste_face(fim, fcx, fcy + 0.004 * h * ss, fw, (0.18 if man else 0.15) * h * ss, tilt, seed=seed + 7,
-                            realistic=True)
+        fw = ((0.146 if face == 'grin' else 0.128) if man else 0.10) * h * ss * (0.55 + 0.45 * face_vis)
+        fh_ = (0.205 if face == 'grin' else 0.18) if man else 0.15
+        pts = _g.paste_face(fim, fcx, fcy + 0.004 * h * ss, fw, fh_ * h * ss, tilt, seed=seed + 7,
+                            realistic=True, relief='grin' if face == 'grin' else False)
         fa = np.asarray(fim.convert('L')).astype(np.float32) / 255
         face_a = (np.clip(fa / 0.25, 0, 1) if man else (fa > 0.02).astype(np.float32)) * head
         face_l = fa * (1.15 if man else 0.95)
@@ -182,7 +183,7 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
         ry_ = lx * np.sin(tilt) + ly * np.cos(tilt) + hcy
         sx, sy = W2 / 2 + rx_ * h * ss, H2 - ry_ * h * ss
         if man and gap and gap[0] < sx < gap[1]:
-            L_ = h * ss * rs.uniform(0.04, 0.085)               # a wet fringe plastered over the forehead
+            L_ = h * ss * (rs.uniform(0.02, 0.045) if face == 'grin' else rs.uniform(0.04, 0.085))   # wet fringe
             pts = [(sx + np.sin(j * .4) * 1.5, sy + L_ * j / 9) for j in range(10)]
             dh.line(pts, fill=int(rs.uniform(150, 255)), width=int(rs.choice([1, 2, 2, 3])))
             continue
@@ -204,9 +205,7 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     dm = ImageDraw.Draw(mass)
     top = (W2 / 2 + hcx * h * ss, H2 - hcy * h * ss)
     if man:
-        mw = .064 if view == 'back' else .056
-        dm.ellipse([top[0] - mw * h * ss, top[1] - .088 * h * ss, top[0] + mw * h * ss,
-                    top[1] + (.05 if view == 'back' else -.035) * h * ss], fill=235)
+        pass   # the man's hair cap is built below in head-local coordinates, so it follows the tilt
     else:
         dm.ellipse([top[0] - .06 * h * ss, top[1] - .08 * h * ss, top[0] + .06 * h * ss, top[1] + .02 * h * ss], fill=200)
     for sd in ((-1, 1) if not man else ()):  # side curtains of hair falling past the shoulders
@@ -220,6 +219,12 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     hair_a = np.maximum(np.asarray(hair).astype(np.float32), np.asarray(mass).astype(np.float32)) / 255
     if face_vis > 0:
         hair_a = np.where(face_a > 0, np.asarray(hair).astype(np.float32) / 255 * 0.9, hair_a)
+    if man:   # short hair: a cap over the skull (all of it from behind), slightly larger than the head
+        cap_sdf = (np.hypot(hxr / (hrx * 1.05), (hyr - .004) / (hry * 1.05)) - 1) * hrx
+        cap = _soft(cap_sdf, aa * 4)
+        if view != 'back':
+            cap *= np.clip((hyr - hry * 0.52) / (hry * 0.1), 0, 1)
+        hair_a = np.maximum(hair_a, cap * 0.95)
     sheen = np.asarray(hl).astype(np.float32) / 255
     L = L * (1 - hair_a) + (0.035 + 0.25 * sheen) * hair_a
     A = np.maximum(A, hair_a)
