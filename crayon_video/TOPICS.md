@@ -41,6 +41,8 @@
 
 ## YouTube待ち（1日3本の上限で入らなかったもの。翌朝いちばん先に予約する）
 - 保留（済みと重複のため YouTube には出さない。ユーザーの判断待ち）：ep30_land_bubble_short（#21と）／ep31_one_yen_cost_short（#15と）／ep32_great_depression_short（#18と）。TikTok に出すかはユーザー次第
+- 予約済み（12/11 18:05）：信用創造ロング（6b1b899af8a960ad80ec7f5a、v20261211）
+- 予約済み（12/11 21:05）：金はプール4〜5杯分ショート（6b1b89a5f8a960ad80ec825b、v20261211）
 - （ep27_lehman_shock_short・ep34_credit_creation_short は TikTok 専用）
 - 送信済み：12/7 18:05 ミシシッピ／12/7 21:05 1億円の重さ／12/8 18:05 パン2000億マルク（6b175462ba79b5ab31b3c5d7）／12/8 21:05 リーマン・ロング（6b17e52bf8ddceb224c65ff2）／12/10 18:05 1万円札の山（6b1a0886e5acaa5b6c65f3ea）／12/10 21:05 ネズミ講（6b1a08981f3063f9dd44192d）
 - ep24_dotcom_bubble_short はロングと同じテーマなので TikTok 専用
