@@ -59,7 +59,7 @@ _fig = {}
 
 def man(step):
     if step not in _fig:
-        _fig[step] = yurei.render(h=1500, view='front', tilt=-.25 - .22 * step, seed=21, man=True, face='grin')
+        _fig[step] = yurei.render(h=1500, view='front', tilt=-.25 - .22 * step, seed=21, man=True, face=('hollow', 'ohaguro'), hair=False)
     return _fig[step]
 
 

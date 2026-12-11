@@ -116,7 +116,7 @@ _fig = {}
 
 def fig(key, **kw):
     if key not in _fig:
-        _fig[key] = yurei.render(seed=31, man=True, face='grin', **kw)
+        _fig[key] = yurei.render(seed=31, man=True, face=('hollow', 'ohaguro'), hair=False, **kw)
     return _fig[key]
 
 
