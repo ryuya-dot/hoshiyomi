@@ -215,8 +215,11 @@ def L_counter(b, start, end, label, unit="", prefix="", icon_=None, color="red",
         ih, nw = b.h * 0.62, b.w * 0.62
     if not icon_:
         num, nw = (b.cx, b.cy + 40), b.w * 0.95
-    big = max(start, end)  # a falling counter starts with the widest number
-    longest = f"{prefix}{crayon.jp_number(big) if jp else f'{big:,.{decimals}f}'}{unit}"
+    # size the text for the widest string shown while counting (e.g. "8億1400万" is wider than "86億")
+    probe = crayon.Counter(0, 0, start, end, prefix=prefix, suffix=unit, geometric=geometric,
+                           decimals=decimals, jp=jp)
+    fmt = (lambda v: crayon.jp_number(v)) if jp else (lambda v: f"{v:,.{decimals}f}")
+    longest = max((f"{prefix}{fmt(probe.value(i / 200))}{unit}" for i in range(201)), key=len)
     size = fit(longest, nw, 230)
     first = [T(lab[0], lab[1], label, fit(label, b.w * 0.9, 84), "black")]
     if icon_:
