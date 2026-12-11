@@ -15,7 +15,7 @@ VARIANTS = [('A', '白い目＋裂けた笑顔', ('white', 'grin')), ('B', '黒�
 TW, TH = 420, 500
 tiles = []
 for k, (letter, name, face) in enumerate(VARIANTS):
-    L, A, _ = yurei.render(1300, view='front', tilt=-.18, seed=21, man=True, face=face)
+    L, A, _ = yurei.render(1300, view='front', tilt=-.18, seed=21, man=True, face=face, hair=False)
     cxp = L.shape[1] // 2
     hw_ = int(1300 * .17)
     top, ta = L[int(L.shape[0] * .0):int(L.shape[0] * .27), cxp - hw_:cxp + hw_], A[:int(A.shape[0] * .27), cxp - hw_:cxp + hw_]

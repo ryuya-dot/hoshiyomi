@@ -41,10 +41,11 @@ def _soft(sdf, aa):
     return np.clip(0.5 - sdf / aa, 0, 1)
 
 
-def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=False, face='real'):
+def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=False, face='real', hair=True):
     """h: figure height in px. view: 'back' (hair over the head), 'turn' (head turned, face
     showing through the hair by `turn` 0..1), 'front' (facing, hair parted a little).
     man=True: a gaunt man in a soaked white shirt and dark trousers, short wet hair."""
+    has_hair = bool(hair)
     h = float(h)
     pw, ph = int(h * 0.62), int(h * 1.08)
     ss = 2  # supersample
@@ -140,7 +141,7 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
         L = np.where((sleeve > 0.5) & (skin < 0.5), 0.62 + 0.15 * sl_u, L)
         A = np.maximum(A, legs)
         L = np.where((legs > 0.02) & (dress < 0.5) & (skin < 0.5) & (sleeve < 0.5), legs_l, L)
-    face_side = man and view != 'back'
+    face_side = man and (view != 'back' or not has_hair)
     head_l = (0.18 + 0.30 * np.clip(1 - (hxr / hrx) ** 2, 0, 1) * np.clip(1 - (hyr / hry) ** 4, 0, 1)) if face_side else 0.06   # short hair: skin round the face
     L = np.where(head > 0.5, head_l, L)                     # back of the head is hair
 
@@ -177,7 +178,7 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
         gx = W2 / 2 + hcx * h * ss
         gw = 0.028 * h * ss * (0.4 + face_vis)
         gap = (gx - gw + (1 - face_vis) * 0.03 * h * ss, gx + gw + (1 - face_vis) * 0.03 * h * ss)
-    n = 520 if man else 950
+    n = (520 if man else 950) if has_hair else 0
     for k in range(n):
         a = np.pi + np.pi * rs.random()                       # from the upper half of the head
         qx = hcx + np.cos(a) * hrx * 1.02
@@ -220,10 +221,10 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
         dm.polygon([(top[0] - .065 * h * ss, top[1]), (top[0] + .065 * h * ss, top[1]),
                     (top[0] + .07 * h * ss, top[1] + .3 * h * ss), (top[0] - .07 * h * ss, top[1] + .3 * h * ss)], fill=220)
     mass = mass.filter(ImageFilter.GaussianBlur((3 if man else 7) * ss))
-    hair_a = np.maximum(np.asarray(hair).astype(np.float32), np.asarray(mass).astype(np.float32)) / 255
+    hair_a = np.maximum(np.asarray(hair).astype(np.float32), np.asarray(mass).astype(np.float32)) / 255 * float(has_hair)
     if face_vis > 0:
         hair_a = np.where(face_a > 0, np.asarray(hair).astype(np.float32) / 255 * 0.9, hair_a)
-    if man:   # short hair: a cap over the skull (all of it from behind), slightly larger than the head
+    if man and has_hair:   # short hair: a cap over the skull (all of it from behind), slightly larger than the head
         cap_sdf = (np.hypot(hxr / (hrx * 1.05), (hyr - .004) / (hry * 1.05)) - 1) * hrx
         cap = _soft(cap_sdf, aa * 4)
         if view != 'back':
