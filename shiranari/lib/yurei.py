@@ -120,7 +120,8 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     # --- head
     nx, ny = sway * 1.05, neck_top
     hcx, hcy = nx + np.sin(tilt) * 0.07, ny + np.cos(tilt) * 0.07
-    cr, sr = np.cos(-tilt), np.sin(-tilt)
+    # head-local axes: 'up' points along the neck's lean (sin tilt, cos tilt), same as the head centre
+    cr, sr = np.cos(tilt), np.sin(tilt)
     hxr = (X - hcx) * cr - (Y - hcy) * sr
     hyr = (X - hcx) * sr + (Y - hcy) * cr
     big = face == 'grin' or isinstance(face, tuple)
@@ -179,11 +180,11 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     n = 520 if man else 950
     for k in range(n):
         a = np.pi + np.pi * rs.random()                       # from the upper half of the head
-        qx = hcx + np.cos(a) * 0.058
-        qy = hcy - np.sin(a) * 0.08
+        qx = hcx + np.cos(a) * hrx * 1.02
+        qy = hcy - np.sin(a) * hry * 1.02
         lx, ly = qx - hcx, qy - hcy                            # head-local → world (same rotation as the head)
-        rx_ = lx * np.cos(tilt) - ly * np.sin(tilt) + hcx
-        ry_ = lx * np.sin(tilt) + ly * np.cos(tilt) + hcy
+        rx_ = lx * np.cos(tilt) + ly * np.sin(tilt) + hcx     # same rotation as the head
+        ry_ = -lx * np.sin(tilt) + ly * np.cos(tilt) + hcy
         sx, sy = W2 / 2 + rx_ * h * ss, H2 - ry_ * h * ss
         if man and gap and gap[0] < sx < gap[1]:
             L_ = h * ss * (rs.uniform(0.02, 0.045) if big else rs.uniform(0.04, 0.085))   # wet fringe
