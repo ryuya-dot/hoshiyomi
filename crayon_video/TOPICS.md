@@ -43,9 +43,11 @@
 - 保留（済みと重複のため YouTube には出さない。ユーザーの判断待ち）：ep30_land_bubble_short（#21と）／ep31_one_yen_cost_short（#15と）／ep32_great_depression_short（#18と）。TikTok に出すかはユーザー次第
 - 予約済み（12/11 18:05）：信用創造ロング（6b1b899af8a960ad80ec7f5a、v20261211）
 - 予約済み（12/11 21:05）：金はプール4〜5杯分ショート（6b1b89a5f8a960ad80ec825b、v20261211）
-- （ep27_lehman_shock_short・ep34_credit_creation_short は TikTok 専用）
+- 予約済み（12/12 18:05）：リーマン・ショート→ロングへ誘導（6b1b8d4804d05f6a73711bb6、v20261211。ロング https://www.youtube.com/watch?v=5WnKV2UYLSU）
+- 予約済み（12/12 21:05）：ITバブル・ショート→ロングへ誘導（6b1b8d6a623bb285404c2d59、v20261211。ロング https://www.youtube.com/watch?v=mRSGpxvrQnw）
+- 信用創造ショート ep34_credit_creation_short（v20261211）← 12/11 18:05 のロングが出たら URL を説明文の先頭に入れて 12/13 以降に予約
+- 方針（12/11 ユーザー「ショートからロングに流す様にして」）：ロングのテーマのショートも YouTube に出す。「続きは長い動画で」ビート＋説明文の先頭にロングの URL。YouTube Studio の『関連動画』はユーザーが手で設定
 - 送信済み：12/7 18:05 ミシシッピ／12/7 21:05 1億円の重さ／12/8 18:05 パン2000億マルク（6b175462ba79b5ab31b3c5d7）／12/8 21:05 リーマン・ロング（6b17e52bf8ddceb224c65ff2）／12/10 18:05 1万円札の山（6b1a0886e5acaa5b6c65f3ea）／12/10 21:05 ネズミ講（6b1a08981f3063f9dd44192d）
-- ep24_dotcom_bubble_short はロングと同じテーマなので TikTok 専用
 - メモ：YouTube の上限は「直前24時間で3本」。毎日同じ時刻に3本だと前日の同じ枠と数秒差でぶつかるので、12/7 からは 18:05 / 21:05 の2枠だけ
 
 ## 候補（掴みの一言つき）
