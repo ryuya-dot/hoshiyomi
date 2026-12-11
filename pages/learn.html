@@ -12,4 +12,5 @@ scripts:
   <a class="card menu-card" href="numbers.html"><div class="icon">🔢</div><strong>数秘術の誕生数</strong><span>1〜9と11・22・33</span></a>
 </div>
 <div class="js-follow" data-text="毎朝のランキング・毎晩のタロットは、Threadsで届けてるよ"></div>
-<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));</script>
+<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));
+document.querySelectorAll(".js-aff").forEach((el) => (el.innerHTML = Fortune.affiliateBox(el.dataset.tag)));</script>

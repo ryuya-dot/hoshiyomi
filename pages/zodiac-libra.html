@@ -31,6 +31,7 @@ scripts:
   <p style="margin:0">○ <b>火のエレメント</b>：<a href="zodiac-aries.html">♈おひつじ座</a>・<a href="zodiac-leo.html">♌しし座</a>・<a href="zodiac-sagittarius.html">♐いて座</a><br><span style="color:var(--muted);font-size:0.9rem">お互いの足りないところを補い合える相性。</span></p>
 </div>
 
+<div class="js-aff" data-tag="love"></div>
 <p class="center"><a class="btn" href="horoscope.html#libra">てんびん座の今日の運勢を見る</a></p>
 <p class="center"><a class="btn secondary" href="numerology.html#compat">生年月日で相性を占う</a></p>
 <div class="js-follow" data-text="毎朝の12星座ランキングは、Threadsでも届けてるよ"></div>
@@ -40,4 +41,5 @@ scripts:
 
 <h2>ほかの星座</h2>
 <div class="grid"><a class="card menu-card" href="zodiac-aries.html"><div class="icon">♈</div><strong>おひつじ座</strong><span>3/21〜4/19</span></a><a class="card menu-card" href="zodiac-taurus.html"><div class="icon">♉</div><strong>おうし座</strong><span>4/20〜5/20</span></a><a class="card menu-card" href="zodiac-gemini.html"><div class="icon">♊</div><strong>ふたご座</strong><span>5/21〜6/21</span></a><a class="card menu-card" href="zodiac-cancer.html"><div class="icon">♋</div><strong>かに座</strong><span>6/22〜7/22</span></a><a class="card menu-card" href="zodiac-leo.html"><div class="icon">♌</div><strong>しし座</strong><span>7/23〜8/22</span></a><a class="card menu-card" href="zodiac-virgo.html"><div class="icon">♍</div><strong>おとめ座</strong><span>8/23〜9/22</span></a><a class="card menu-card" href="zodiac-libra.html"><div class="icon">♎</div><strong>てんびん座</strong><span>9/23〜10/23</span></a><a class="card menu-card" href="zodiac-scorpio.html"><div class="icon">♏</div><strong>さそり座</strong><span>10/24〜11/22</span></a><a class="card menu-card" href="zodiac-sagittarius.html"><div class="icon">♐</div><strong>いて座</strong><span>11/23〜12/21</span></a><a class="card menu-card" href="zodiac-capricorn.html"><div class="icon">♑</div><strong>やぎ座</strong><span>12/22〜1/19</span></a><a class="card menu-card" href="zodiac-aquarius.html"><div class="icon">♒</div><strong>みずがめ座</strong><span>1/20〜2/18</span></a><a class="card menu-card" href="zodiac-pisces.html"><div class="icon">♓</div><strong>うお座</strong><span>2/19〜3/20</span></a></div>
-<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));</script>
+<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));
+document.querySelectorAll(".js-aff").forEach((el) => (el.innerHTML = Fortune.affiliateBox(el.dataset.tag)));</script>

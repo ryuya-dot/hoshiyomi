@@ -56,6 +56,7 @@
 
 <h2>誕生数8の人へのアドバイス</h2>
 <div class="card"><p style="margin:0">🔮 成功を一緒に喜べる人を大切に。感謝の言葉が、運をさらに大きくします。</p></div>
+<div class="js-aff" data-tag="general"></div>
 
 <p class="center"><a class="btn" href="numerology.html">自分の誕生数を調べる（無料）</a></p>
 <p class="center"><a class="btn secondary" href="numerology.html#compat">気になる人との相性を占う</a></p>
@@ -66,7 +67,8 @@
 
 <h2>ほかの誕生数</h2>
 <div class="grid"><a class="card menu-card" href="number-1.html"><div class="icon">1</div><strong>誕生数1</strong><span>開拓者</span></a><a class="card menu-card" href="number-2.html"><div class="icon">2</div><strong>誕生数2</strong><span>調和の人</span></a><a class="card menu-card" href="number-3.html"><div class="icon">3</div><strong>誕生数3</strong><span>表現者</span></a><a class="card menu-card" href="number-4.html"><div class="icon">4</div><strong>誕生数4</strong><span>建築家</span></a><a class="card menu-card" href="number-5.html"><div class="icon">5</div><strong>誕生数5</strong><span>冒険家</span></a><a class="card menu-card" href="number-6.html"><div class="icon">6</div><strong>誕生数6</strong><span>愛の人</span></a><a class="card menu-card" href="number-7.html"><div class="icon">7</div><strong>誕生数7</strong><span>探求者</span></a><a class="card menu-card" href="number-8.html"><div class="icon">8</div><strong>誕生数8</strong><span>実力者</span></a><a class="card menu-card" href="number-9.html"><div class="icon">9</div><strong>誕生数9</strong><span>博愛主義者</span></a><a class="card menu-card" href="number-11.html"><div class="icon">11</div><strong>誕生数11</strong><span>直感のメッセンジャー</span></a><a class="card menu-card" href="number-22.html"><div class="icon">22</div><strong>誕生数22</strong><span>夢の実現者</span></a><a class="card menu-card" href="number-33.html"><div class="icon">33</div><strong>誕生数33</strong><span>無償の愛</span></a></div>
-<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));</script>
+<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));
+document.querySelectorAll(".js-aff").forEach((el) => (el.innerHTML = Fortune.affiliateBox(el.dataset.tag)));</script>
 </div></main>
 <footer class="site"><div class="wrap">
   <p><a href="https://www.threads.com/@hoshiyomi_noir" target="_blank" rel="noopener">🐈‍⬛ Threads @hoshiyomi_noir</a></p>

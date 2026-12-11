@@ -41,7 +41,8 @@
 </div>
 <p class="center"><a class="btn" href="tarot.html">タロットを引いてみる（無料）</a></p>
 <div class="js-follow" data-text="今夜のタロットは、毎晩Threadsで引いてるよ"></div>
-<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));</script>
+<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));
+document.querySelectorAll(".js-aff").forEach((el) => (el.innerHTML = Fortune.affiliateBox(el.dataset.tag)));</script>
 </div></main>
 <footer class="site"><div class="wrap">
   <p><a href="https://www.threads.com/@hoshiyomi_noir" target="_blank" rel="noopener">🐈‍⬛ Threads @hoshiyomi_noir</a></p>

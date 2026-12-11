@@ -41,13 +41,16 @@ window.SITE_CONFIG = {
       tags: ["love", "general", "work"],
     },
     {
-      id: "chat",
+      // A8.net：ココナラ占い（メール相談）素材ID 006
+      id: "coconala",
       label: "PR",
-      title: "電話が苦手ならチャット占い",
-      text: "文字のやりとりで相談できるので、電話が苦手な方にも。",
-      cta: "チャットで相談する",
-      url: "",
-      tags: ["love", "general"],
+      title: "電話が苦手なら、メールでじっくり相談",
+      text: "ココナラ占いでは、占い師やカウンセラーに恋愛・仕事・人間関係の悩みをメールで相談できます。",
+      cta: "ココナラ占いを見てみる",
+      url: "https://px.a8.net/svt/ejp?a8mat=4BIO5N+786G4Y+2PEO+1BNYOY",
+      // 表示回数計測用の1x1画像（A8.netの素材に含まれるもの）
+      pixel: "https://www11.a8.net/0.gif?a8mat=4BIO5N+786G4Y+2PEO+1BNYOY",
+      tags: ["love", "general", "work"],
     },
     {
       id: "stone",

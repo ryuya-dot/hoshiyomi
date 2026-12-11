@@ -83,7 +83,8 @@
           <span class="aff-label">${esc(a.label)}</span>
           <p class="aff-title">${esc(a.title)}</p>
           <p class="aff-text">${esc(a.text)}</p>
-          <a class="btn aff-cta" href="${esc(a.url)}" target="_blank" rel="sponsored noopener" data-aff="${esc(a.id)}">${esc(a.cta)}</a>
+          <a class="btn aff-cta" href="${esc(a.url)}" target="_blank" rel="nofollow sponsored noopener" data-aff="${esc(a.id)}">${esc(a.cta)}</a>
+          ${a.pixel ? `<img border="0" width="1" height="1" src="${esc(a.pixel)}" alt="" style="position:absolute;opacity:0">` : ""}
         </aside>`
       )
       .join("");

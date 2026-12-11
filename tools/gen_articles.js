@@ -31,7 +31,9 @@ function page(out, title, desc, body) {
 const crumbs = (...items) =>
   `<p class="crumbs">${[["index.html", "トップ"], ...items].map(([h, t], i, a) => (i < a.length - 1 ? `<a href="${h}">${esc(t)}</a>` : esc(t))).join(" › ")}</p>`;
 const follow = (text) => `<div class="js-follow" data-text="${esc(text)}"></div>`;
-const followScript = `<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));</script>`;
+const aff = (tag) => `<div class="js-aff" data-tag="${tag}"></div>`;
+const followScript = `<script>document.querySelectorAll(".js-follow").forEach((el) => (el.innerHTML = Fortune.followBox(el.dataset.text)));
+document.querySelectorAll(".js-aff").forEach((el) => (el.innerHTML = Fortune.affiliateBox(el.dataset.tag)));</script>`;
 const list = (items) => `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
 const pn = (prev, next) =>
   `<div class="row pn">${prev ? `<a class="btn secondary" href="${prev[0]}">← ${esc(prev[1])}</a>` : "<span></span>"}${next ? `<a class="btn secondary" href="${next[0]}">${esc(next[1])} →</a>` : "<span></span>"}</div>`;
@@ -79,6 +81,7 @@ ${crumbs(["tarot-cards.html", "タロットカードの意味一覧"], ["", c.na
 
 <h2>「${esc(c.name)}」が出たときのアドバイス</h2>
 <div class="card"><p style="margin:0">🔮 ${esc(x.advice)}</p></div>
+${aff("love")}
 
 <p class="center"><a class="btn" href="tarot.html">タロットを引いてみる（無料）</a></p>
 ${follow("今夜のタロットは、毎晩Threadsで引いてるよ")}
@@ -155,6 +158,7 @@ ${crumbs(["numbers.html", "数秘術 誕生数の意味一覧"], ["", "誕生数
 
 <h2>誕生数${n}の人へのアドバイス</h2>
 <div class="card"><p style="margin:0">🔮 ${esc(x.tip)}</p></div>
+${aff("general")}
 
 <p class="center"><a class="btn" href="numerology.html">自分の誕生数を調べる（無料）</a></p>
 <p class="center"><a class="btn secondary" href="numerology.html#compat">気になる人との相性を占う</a></p>
@@ -237,6 +241,7 @@ ${crumbs(["zodiac-signs.html", "12星座の性格一覧"], ["", z.name])}
   <p style="margin:0">○ <b>${EL[PAIR[z.el]]}のエレメント</b>：${zl(pair)}<br><span style="color:var(--muted);font-size:0.9rem">お互いの足りないところを補い合える相性。</span></p>
 </div>
 
+${aff("love")}
 <p class="center"><a class="btn" href="horoscope.html#${z.id}">${esc(z.name)}の今日の運勢を見る</a></p>
 <p class="center"><a class="btn secondary" href="numerology.html#compat">生年月日で相性を占う</a></p>
 ${follow("毎朝の12星座ランキングは、Threadsでも届けてるよ")}
