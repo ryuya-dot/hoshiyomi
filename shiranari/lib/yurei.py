@@ -123,7 +123,8 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     cr, sr = np.cos(-tilt), np.sin(-tilt)
     hxr = (X - hcx) * cr - (Y - hcy) * sr
     hyr = (X - hcx) * sr + (Y - hcy) * cr
-    hrx, hry = ((0.072, 0.094) if face == 'grin' else (0.066, 0.086)) if man else (0.056, 0.077)
+    big = face == 'grin' or isinstance(face, tuple)
+    hrx, hry = ((0.072, 0.094) if big else (0.066, 0.086)) if man else (0.056, 0.077)
     if man:   # a skull, not an egg: wider cheekbones, tapered jaw
         taper = 1 - 0.28 * np.clip(-hyr / hry, 0, 1) ** 1.5
         head_sdf = (np.hypot(hxr / (hrx * taper), hyr / hry) - 1) * hrx
@@ -149,14 +150,16 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
     face_a = np.zeros((H2, W2), np.float32)
     if face_vis > 0:
         fim = Image.new('RGB', (W2, H2), (0, 0, 0))
+        fam = Image.new('L', (W2, H2), 0)
         fcx = W2 / 2 + hcx * h * ss + (1 - face_vis) * 0.03 * h * ss
         fcy = H2 - hcy * h * ss
-        fw = ((0.146 if face == 'grin' else 0.128) if man else 0.10) * h * ss * (0.55 + 0.45 * face_vis)
-        fh_ = (0.205 if face == 'grin' else 0.18) if man else 0.15
+        fw = ((0.146 if big else 0.128) if man else 0.10) * h * ss * (0.55 + 0.45 * face_vis)
+        fh_ = (0.205 if big else 0.18) if man else 0.15
         pts = _g.paste_face(fim, fcx, fcy + 0.004 * h * ss, fw, fh_ * h * ss, tilt, seed=seed + 7,
-                            realistic=True, relief='grin' if face == 'grin' else False)
+                            realistic=True, relief=face if isinstance(face, tuple) else ('grin' if face == 'grin' else False),
+                            alpha_im=fam)
         fa = np.asarray(fim.convert('L')).astype(np.float32) / 255
-        face_a = (np.clip(fa / 0.25, 0, 1) if man else (fa > 0.02).astype(np.float32)) * head
+        face_a = (np.asarray(fam).astype(np.float32) / 255 if man else (fa > 0.02).astype(np.float32)) * head
         face_l = fa * (1.15 if man else 0.95)
         eyes = [(x / ss, y / ss) for (x, y) in pts]
         if face_vis < 0.7:
@@ -183,7 +186,7 @@ def render(h, view='back', tilt=-0.35, turn=0.0, seed=0, sway=0.0, wet=1.0, man=
         ry_ = lx * np.sin(tilt) + ly * np.cos(tilt) + hcy
         sx, sy = W2 / 2 + rx_ * h * ss, H2 - ry_ * h * ss
         if man and gap and gap[0] < sx < gap[1]:
-            L_ = h * ss * (rs.uniform(0.02, 0.045) if face == 'grin' else rs.uniform(0.04, 0.085))   # wet fringe
+            L_ = h * ss * (rs.uniform(0.02, 0.045) if big else rs.uniform(0.04, 0.085))   # wet fringe
             pts = [(sx + np.sin(j * .4) * 1.5, sy + L_ * j / 9) for j in range(10)]
             dh.line(pts, fill=int(rs.uniform(150, 255)), width=int(rs.choice([1, 2, 2, 3])))
             continue
